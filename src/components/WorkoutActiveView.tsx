@@ -61,7 +61,7 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
 
           nextData[ex.id] = {
             sets: initialSets,
-            notes: '',
+            notes: lastSession?.notes || '',
           };
         }
       });
@@ -341,7 +341,7 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
                 completed: false,
               };
             }),
-            notes: '',
+            notes: lastSession?.notes || '',
           };
 
           return (

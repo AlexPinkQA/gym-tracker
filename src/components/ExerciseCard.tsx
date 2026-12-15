@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   History,
   Check,
@@ -51,7 +51,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   onSetCompleted,
 }) => {
   const [showHistory, setShowHistory] = useState(true);
-  const [showNotes, setShowNotes] = useState(!!notes);
+  const [showNotes, setShowNotes] = useState(Boolean(notes && notes.trim().length > 0));
+
+  useEffect(() => {
+    if (notes && notes.trim().length > 0) {
+      setShowNotes(true);
+    }
+  }, [notes]);
 
   const handleToggleComplete = (idx: number, currentCompleted: boolean) => {
     const nextCompleted = !currentCompleted;
@@ -317,11 +323,18 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           <button
             type="button"
             onClick={() => setShowNotes(!showNotes)}
-            className="text-xs text-slate-400 hover:text-slate-300 py-1"
+            className={`text-xs transition py-1 flex items-center gap-1.5 ${
+              notes && notes.trim().length > 0
+                ? 'text-amber-400 font-bold'
+                : 'text-slate-400 hover:text-slate-300'
+            }`}
           >
             {showNotes
               ? (lang === 'en' ? '− Note' : '− Нотатка')
               : (lang === 'en' ? '+ Note' : '+ Нотатка')}
+            {notes && notes.trim().length > 0 && !showNotes && (
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+            )}
           </button>
         </div>
 
@@ -330,7 +343,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           <div className="pt-1">
             <textarea
               rows={2}
-              placeholder={t('notes', lang)}
+              placeholder={lang === 'en' ? 'Notes on machine settings, technique, feeling...' : 'Нотатка: налаштування тренажера, висота сидіння, відчуття...'}
               value={notes}
               onChange={(e) => onUpdateNotes(e.target.value)}
               className="w-full rounded-xl bg-slate-950 p-2.5 text-xs text-slate-200 border border-slate-800 focus:border-emerald-500 focus:outline-none resize-none"
