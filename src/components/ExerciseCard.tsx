@@ -6,10 +6,12 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
+  CheckCircle2,
 } from 'lucide-react';
-import { ExerciseDefinition } from '../types';
+import { ExerciseDefinition, Language } from '../types';
 import { ExerciseSessionHistory } from '../utils/storage';
 import { sound } from '../utils/sound';
+import { t } from '../utils/i18n';
 
 interface ExerciseCardProps {
   exercise: ExerciseDefinition;
@@ -21,6 +23,7 @@ interface ExerciseCardProps {
     completed: boolean;
   }[];
   notes: string;
+  lang: Language;
   onUpdateSet: (
     setIndex: number,
     field: 'weight' | 'reps' | 'completed',
@@ -29,6 +32,7 @@ interface ExerciseCardProps {
   onAddSet: () => void;
   onRemoveSet: (setIndex: number) => void;
   onUpdateNotes: (notes: string) => void;
+  onCompleteExercise: () => void;
   onSetCompleted?: (restSeconds?: number) => void;
 }
 
@@ -38,10 +42,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   historySessions,
   sets,
   notes,
+  lang,
   onUpdateSet,
   onAddSet,
   onRemoveSet,
   onUpdateNotes,
+  onCompleteExercise,
   onSetCompleted,
 }) => {
   const [showHistory, setShowHistory] = useState(true);
@@ -71,19 +77,34 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   };
 
   const completedCount = sets.filter((s) => s.completed).length;
+  const allCompleted = sets.length > 0 && completedCount === sets.length;
+
+  const displayName = lang === 'en' && exercise.nameEn ? exercise.nameEn : exercise.name;
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 shadow-md transition-all">
+    <div
+      className={`overflow-hidden rounded-2xl bg-slate-900 border transition-all ${
+        allCompleted
+          ? 'border-emerald-500/40 shadow-emerald-500/5 shadow-md'
+          : 'border-slate-800 shadow-md'
+      }`}
+    >
       {/* Exercise Header */}
-      <div className="flex items-center justify-between p-4 border-b border-slate-800/80 bg-slate-900/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b border-slate-800/80 bg-slate-900/50 gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 font-bold text-sm border border-emerald-500/20">
-            {exerciseIndex + 1}
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-bold text-sm border ${
+              allCompleted
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+            }`}
+          >
+            {allCompleted ? '✓' : exerciseIndex + 1}
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-base font-bold text-white tracking-tight">
-                {exercise.name}
+                {displayName}
               </h3>
               <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold text-emerald-400 border border-slate-700">
                 {exercise.target}
@@ -92,8 +113,25 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           </div>
         </div>
 
-        <div className="text-xs text-slate-400">
-          <strong className="text-emerald-400">{completedCount}</strong> / {sets.length}
+        {/* Complete Exercise Button & Status Counter */}
+        <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/60">
+          <button
+            type="button"
+            onClick={onCompleteExercise}
+            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+              allCompleted
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25'
+            }`}
+            title={allCompleted ? t('exerciseCompleted', lang) : t('completeExercise', lang)}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            <span>{allCompleted ? t('exerciseCompleted', lang) : t('completeExercise', lang)}</span>
+          </button>
+
+          <div className="text-xs text-slate-400 whitespace-nowrap">
+            <strong className="text-emerald-400">{completedCount}</strong> / {sets.length}
+          </div>
         </div>
       </div>
 
@@ -106,8 +144,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-emerald-400 transition"
           >
             <History className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Історія (3 попередні рази):</span>
-            {showHistory ? <ChevronUp className="h-3.5 w-3.5 ml-0.5" /> : <ChevronDown className="h-3.5 w-3.5 ml-0.5" />}
+            <span>{t('prevHistoryTitle', lang)}</span>
+            {showHistory ? (
+              <ChevronUp className="h-3.5 w-3.5 ml-0.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 ml-0.5" />
+            )}
           </button>
         </div>
 
@@ -115,7 +157,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           <div className="mt-2 space-y-1.5">
             {historySessions.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-0.5">
-                Поки що немає попередніх записів для цієї вправи
+                {t('noHistoryYet', lang)}
               </p>
             ) : (
               historySessions.map((session, sIdx) => (
@@ -132,7 +174,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                         key={idx}
                         className="rounded bg-slate-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 border border-slate-800 whitespace-nowrap"
                       >
-                        {s.weight > 0 ? `${s.weight} кг` : '0 кг'} × {s.reps}
+                        {s.weight > 0 ? `${s.weight} ${t('kg', lang)}` : `0 ${t('kg', lang)}`} × {s.reps}
                       </span>
                     ))}
                   </div>
@@ -147,10 +189,10 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
       <div className="p-4 space-y-2.5">
         {/* Table header */}
         <div className="grid grid-cols-12 gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">
-          <div className="col-span-1 text-center">Сет</div>
-          <div className="col-span-6 sm:col-span-6 text-center">Вага (кг)</div>
-          <div className="col-span-3 sm:col-span-4 text-center">Повтори</div>
-          <div className="col-span-2 sm:col-span-1 text-center">Статус</div>
+          <div className="col-span-1 text-center">{t('set', lang)}</div>
+          <div className="col-span-6 sm:col-span-6 text-center">{t('weight', lang)}</div>
+          <div className="col-span-3 sm:col-span-4 text-center">{t('reps', lang)}</div>
+          <div className="col-span-2 sm:col-span-1 text-center">✓</div>
         </div>
 
         {/* Set rows */}
@@ -175,7 +217,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   type="button"
                   onClick={() => adjustWeight(setIdx, -2.5)}
                   className="h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
-                  title="-2.5 кг"
+                  title="-2.5 kg"
                 >
                   -2.5
                 </button>
@@ -194,7 +236,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   type="button"
                   onClick={() => adjustWeight(setIdx, 2.5)}
                   className="h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
-                  title="+2.5 кг"
+                  title="+2.5 kg"
                 >
                   +2.5
                 </button>
@@ -238,7 +280,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                       ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/30'
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
                   }`}
-                  title={set.completed ? 'Підхід виконано' : 'Позначити виконаним'}
+                  title={set.completed ? 'Done' : 'Mark done'}
                 >
                   <Check className="h-5 w-5 stroke-[3]" />
                 </button>
@@ -256,14 +298,14 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               className="flex items-center gap-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 border border-slate-700/80 transition active:scale-95"
             >
               <Plus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Додати підхід</span>
+              <span>{t('addSet', lang)}</span>
             </button>
             {sets.length > 1 && (
               <button
                 type="button"
                 onClick={() => onRemoveSet(sets.length - 1)}
                 className="rounded-lg bg-slate-800/50 hover:bg-red-950/30 hover:text-red-400 px-2.5 py-1.5 text-xs text-slate-400 transition"
-                title="Видалити останній підхід"
+                title={t('removeSet', lang)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -275,7 +317,15 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             onClick={() => setShowNotes(!showNotes)}
             className="text-xs text-slate-400 hover:text-slate-200 underline decoration-slate-600 underline-offset-4"
           >
-            {showNotes ? 'Приховати нотатку' : notes ? 'Редагувати нотатку' : '+ Нотатка'}
+            {showNotes
+              ? lang === 'en'
+                ? 'Hide notes'
+                : 'Приховати нотатку'
+              : notes
+              ? lang === 'en'
+                ? 'Edit notes'
+                : 'Редагувати нотатку'
+              : '+ ' + (lang === 'en' ? 'Notes' : 'Нотатка')}
           </button>
         </div>
 
@@ -286,7 +336,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               type="text"
               value={notes}
               onChange={(e) => onUpdateNotes(e.target.value)}
-              placeholder="Нотатка до вправи..."
+              placeholder={t('notes', lang)}
               className="w-full rounded-xl bg-slate-950 px-3 py-2 text-xs text-slate-200 border border-slate-800 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
             />
           </div>

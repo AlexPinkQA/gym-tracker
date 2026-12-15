@@ -7,22 +7,23 @@ import {
   ChevronUp,
   Trash2,
   Filter,
-  CheckCircle2,
-  Award,
 } from 'lucide-react';
-import { CompletedWorkout } from '../types';
+import { CompletedWorkout, Language } from '../types';
 import { formatDateTime } from '../utils/storage';
+import { t } from '../utils/i18n';
 
 interface WorkoutHistoryViewProps {
   history: CompletedWorkout[];
   onDeleteWorkout: (id: string) => void;
   onLoadSampleData: () => void;
+  lang?: Language;
 }
 
 export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
   history,
   onDeleteWorkout,
   onLoadSampleData,
+  lang = 'uk',
 }) => {
   const [filterLetter, setFilterLetter] = useState<string>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(history[0]?.id || null);
@@ -42,7 +43,11 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
   };
 
   const handleDelete = (id: string, title: string) => {
-    if (window.confirm(`Ви дійсно бажаєте видалити запис: "${title}"?`)) {
+    const confirmMsg =
+      lang === 'uk'
+        ? `Ви дійсно бажаєте видалити запис: "${title}"?`
+        : `Are you sure you want to delete: "${title}"?`;
+    if (window.confirm(confirmMsg)) {
       onDeleteWorkout(id);
     }
   };
@@ -54,10 +59,12 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
             <Calendar className="h-6 w-6 text-emerald-400" />
-            <span>Історія завершених тренувань</span>
+            <span>{t('historySectionTitle', lang)}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Архів усіх виконаних днів з точними підходами та вагою
+            {lang === 'uk'
+              ? 'Архів усіх виконаних днів з точними підходами та вагою'
+              : 'Archive of all completed days with exact sets, weights, and repetitions'}
           </p>
         </div>
 
@@ -65,17 +72,17 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
         {totalWorkouts > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
             <div className="rounded-xl bg-slate-800/80 px-3 py-1.5 text-xs border border-slate-700/60">
-              <span className="text-slate-400">Тренувань: </span>
+              <span className="text-slate-400">{lang === 'uk' ? 'Тренувань: ' : 'Workouts: '}</span>
               <strong className="text-white font-mono">{totalWorkouts}</strong>
             </div>
             <div className="rounded-xl bg-slate-800/80 px-3 py-1.5 text-xs border border-slate-700/60">
-              <span className="text-slate-400">Загальний тоннаж: </span>
+              <span className="text-slate-400">{lang === 'uk' ? 'Загальний тоннаж: ' : 'Total volume: '}</span>
               <strong className="text-emerald-400 font-mono">
-                {(totalVolumeAllTime / 1000).toFixed(1)} т
+                {(totalVolumeAllTime / 1000).toFixed(1)} {lang === 'uk' ? 'т' : 't'}
               </strong>
             </div>
             <div className="rounded-xl bg-slate-800/80 px-3 py-1.5 text-xs border border-slate-700/60">
-              <span className="text-slate-400">Підходів: </span>
+              <span className="text-slate-400">{lang === 'uk' ? 'Підходів: ' : 'Sets: '}</span>
               <strong className="text-teal-400 font-mono">{totalSetsAllTime}</strong>
             </div>
           </div>
@@ -86,7 +93,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs text-slate-500 flex items-center gap-1 mr-1">
-            <Filter className="h-3 w-3" /> Фільтр:
+            <Filter className="h-3 w-3" /> {lang === 'uk' ? 'Фільтр:' : 'Filter:'}
           </span>
           {['ALL', 'A', 'B', 'C', 'D', 'E'].map((letter) => (
             <button
@@ -98,7 +105,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
                   : 'bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              {letter === 'ALL' ? 'Усі дні' : `День ${letter}`}
+              {letter === 'ALL' ? (lang === 'uk' ? 'Усі дні' : 'All days') : (lang === 'uk' ? `День ${letter}` : `Day ${letter}`)}
             </button>
           ))}
         </div>
@@ -108,7 +115,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
             onClick={onLoadSampleData}
             className="text-xs font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
           >
-            + Завантажити 3 демо-дні
+            + {t('loadDemoHistory', lang)}
           </button>
         )}
       </div>
@@ -119,17 +126,19 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
           <Dumbbell className="mx-auto h-12 w-12 text-slate-600" />
           <h4 className="text-base font-bold text-slate-300">
             {filterLetter === 'ALL'
-              ? 'Поки що немає збережених тренувань'
-              : `Немає збережених тренувань для Дня ${filterLetter}`}
+              ? (lang === 'uk' ? 'Поки що немає збережених тренувань' : 'No completed workouts saved yet')
+              : (lang === 'uk' ? `Немає збережених тренувань для Дня ${filterLetter}` : `No completed workouts for Day ${filterLetter}`)}
           </h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Завершіть своє поточне тренування вгорі або натисніть кнопку нижче, щоб додати зразкові дані.
+            {lang === 'uk'
+              ? 'Завершіть своє поточне тренування вгорі або натисніть кнопку нижче, щоб додати зразкові дані.'
+              : 'Complete your current workout above or click the button below to load sample demo data.'}
           </p>
           <button
             onClick={onLoadSampleData}
             className="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-750 px-4 py-2 text-xs font-bold text-emerald-400 border border-slate-700 transition active:scale-95"
           >
-            Завантажити демонстраційні тренування (3 попередні дні)
+            {t('loadDemoHistory', lang)}
           </button>
         </div>
       ) : (
@@ -164,7 +173,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
                         {workout.durationMinutes && (
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3 text-slate-500" />
-                            {workout.durationMinutes} хв
+                            {workout.durationMinutes} {lang === 'uk' ? 'хв' : 'min'}
                           </span>
                         )}
                       </div>
@@ -174,10 +183,10 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
                   <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/60">
                     <div className="flex items-center gap-2">
                       <div className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-mono font-bold text-slate-300 border border-slate-800">
-                        {workout.totalCompletedSets} сетів
+                        {workout.totalCompletedSets} {lang === 'uk' ? 'сетів' : 'sets'}
                       </div>
                       <div className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-mono font-bold text-emerald-400 border border-slate-800">
-                        {workout.totalVolumeKg.toLocaleString()} кг
+                        {workout.totalVolumeKg.toLocaleString()} {t('kg', lang)}
                       </div>
                     </div>
 
@@ -189,7 +198,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
                           handleDelete(workout.id, workout.workoutTitle);
                         }}
                         className="rounded-lg p-2 text-slate-500 hover:bg-red-950/40 hover:text-red-400 transition"
-                        title="Видалити цей запис"
+                        title={lang === 'uk' ? 'Видалити цей запис' : 'Delete this record'}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -234,11 +243,11 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {validSets.map((s, sIdx) => (
                                 <span
-                                  key={sIdx}
-                                  className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200 border border-slate-800"
+                                   key={sIdx}
+                                   className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200 border border-slate-800"
                                 >
                                   <span className="text-slate-500 text-[10px]">#{s.setNumber}:</span>
-                                  <strong className="text-emerald-400">{s.weight} кг</strong>
+                                  <strong className="text-emerald-400">{s.weight} {t('kg', lang)}</strong>
                                   <span className="text-slate-400">× {s.reps}</span>
                                 </span>
                               ))}

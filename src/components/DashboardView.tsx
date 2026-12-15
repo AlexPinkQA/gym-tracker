@@ -2,9 +2,12 @@ import React, { useState, useMemo } from 'react';
 import {
   CompletedWorkout,
   BodyMeasurement,
+  Language,
+  MuscleGroup,
 } from '../types';
 import { WORKOUT_PROGRAM } from '../data/workoutProgram';
 import { formatDate, generateSampleMeasurements } from '../utils/storage';
+import { t, MUSCLE_GROUPS_I18N } from '../utils/i18n';
 import {
   TrendingUp,
   Scale,
@@ -16,25 +19,26 @@ import {
   Sparkles,
   Trophy,
   Dumbbell,
-  CheckCircle2,
-  ChevronRight,
-  Info,
+  Layers,
+  Search,
 } from 'lucide-react';
 
 interface DashboardViewProps {
   history: CompletedWorkout[];
   measurements: BodyMeasurement[];
+  lang: Language;
   onSaveMeasurements: (measurements: BodyMeasurement[]) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   history,
   measurements,
+  lang,
   onSaveMeasurements,
 }) => {
-  const [activeSection, setActiveSection] = useState<'body' | 'exercises'>('body');
-  const [metricTab, setMetricTab] = useState<'weight' | 'fat' | 'muscle'>('weight');
+  const [activeTab, setActiveTab] = useState<'body' | 'exercises' | 'muscles'>('body');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [exerciseSearch, setExerciseSearch] = useState('');
 
   // Form state for new body measurement
   const [formDate, setFormDate] = useState(new Date().toISOString().slice(0, 10));
@@ -50,30 +54,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [formShoulders, setFormShoulders] = useState('');
   const [formNotes, setFormNotes] = useState('');
 
-  // Collect all unique exercises from the 5 programs
+  // Build a complete unique catalog of all program exercises with their muscle groups and workout letters
   const allProgramExercises = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; workoutLetters: string[] }>();
+    const map = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        nameEn?: string;
+        muscleGroup: MuscleGroup;
+        workoutLetters: string[];
+      }
+    >();
+
     WORKOUT_PROGRAM.forEach((w) => {
       w.exercises.forEach((ex) => {
-        const existing = map.get(ex.name);
+        const key = ex.name.toLowerCase().trim();
+        const existing = map.get(key);
         if (existing) {
           if (!existing.workoutLetters.includes(w.letter)) {
             existing.workoutLetters.push(w.letter);
           }
         } else {
-          map.set(ex.name, {
+          map.set(key, {
             id: ex.id,
             name: ex.name,
+            nameEn: ex.nameEn,
+            muscleGroup: ex.muscleGroup || 'legs',
             workoutLetters: [w.letter],
           });
         }
       });
     });
+
     return Array.from(map.values());
   }, []);
 
-  const [selectedExerciseName, setSelectedExerciseName] = useState<string>(
-    allProgramExercises[0]?.name || 'Жим ногами'
+  const [selectedExerciseKey, setSelectedExerciseKey] = useState<string>(
+    allProgramExercises[0]?.name.toLowerCase().trim() || 'жим ногами'
   );
 
   // Latest and previous measurements for delta calculation
@@ -81,9 +99,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const prevMeas = measurements[1] || null;
 
   const weightDelta =
-    latestMeas && prevMeas
-      ? +(latestMeas.weightKg - prevMeas.weightKg).toFixed(1)
-      : null;
+    latestMeas && prevMeas ? +(latestMeas.weightKg - prevMeas.weightKg).toFixed(1) : null;
 
   const fatDelta =
     latestMeas?.bodyFatPercent && prevMeas?.bodyFatPercent
@@ -100,7 +116,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     e.preventDefault();
     const weight = parseFloat(formWeight);
     if (isNaN(weight) || weight <= 0) {
-      alert('Будь ласка, введіть коректну вагу тіла в кг');
+      alert(lang === 'en' ? 'Please enter a valid body weight in kg' : 'Будь ласка, введіть коректну вагу тіла в кг');
       return;
     }
 
@@ -139,7 +155,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   const handleDeleteMeasurement = (id: string) => {
-    if (window.confirm('Видалити цей запис замірів?')) {
+    if (window.confirm(t('deleteMeasurementConfirm', lang))) {
       const updated = measurements.filter((m) => m.id !== id);
       onSaveMeasurements(updated);
     }
@@ -150,8 +166,78 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     onSaveMeasurements(samples);
   };
 
-  // Progression analysis for the selected exercise across workouts
+  // Pre-calculate stats for all exercises to show in cards
+  const allExercisesStats = useMemo(() => {
+    const reversed = [...history].reverse();
+    const statsMap = new Map<
+      string,
+      {
+        prWeight: number;
+        sessionsCount: number;
+        lastWeight: number;
+        lastReps: number;
+        weightGain: number;
+      }
+    >();
+
+    allProgramExercises.forEach((ex) => {
+      const norm = ex.name.toLowerCase().trim();
+      const sessions: { maxWeight: number; sets: { weight: number; reps: number }[] }[] = [];
+
+      reversed.forEach((w) => {
+        const match = w.exercises.find(
+          (item) => item.exerciseName.toLowerCase().trim() === norm
+        );
+        if (match && match.sets) {
+          const valids = match.sets
+            .filter((s) => s.completed || s.weight > 0 || s.reps > 0)
+            .map((s) => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }));
+          if (valids.length > 0) {
+            const maxW = Math.max(...valids.map((s) => s.weight));
+            sessions.push({ maxWeight: maxW, sets: valids });
+          }
+        }
+      });
+
+      if (sessions.length > 0) {
+        const pr = Math.max(...sessions.map((s) => s.maxWeight));
+        const firstSession = sessions[0];
+        const latestSession = sessions[sessions.length - 1];
+        const lastSet = latestSession.sets[latestSession.sets.length - 1] || { weight: 0, reps: 0 };
+        const gain = +(latestSession.maxWeight - firstSession.maxWeight).toFixed(1);
+
+        statsMap.set(norm, {
+          prWeight: pr,
+          sessionsCount: sessions.length,
+          lastWeight: lastSet.weight,
+          lastReps: lastSet.reps,
+          weightGain: gain,
+        });
+      } else {
+        statsMap.set(norm, {
+          prWeight: 0,
+          sessionsCount: 0,
+          lastWeight: 0,
+          lastReps: 0,
+          weightGain: 0,
+        });
+      }
+    });
+
+    return statsMap;
+  }, [allProgramExercises, history]);
+
+  // Selected exercise detail history
+  const selectedExerciseObj = useMemo(() => {
+    return (
+      allProgramExercises.find(
+        (ex) => ex.name.toLowerCase().trim() === selectedExerciseKey
+      ) || allProgramExercises[0]
+    );
+  }, [allProgramExercises, selectedExerciseKey]);
+
   const exerciseHistoryData = useMemo(() => {
+    if (!selectedExerciseObj) return [];
     const sessions: {
       date: string;
       workoutLetter: string;
@@ -160,14 +246,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       volume: number;
     }[] = [];
 
-    // Chronological order (oldest to newest)
     const reversedHistory = [...history].reverse();
+    const targetName = selectedExerciseObj.name.toLowerCase().trim();
 
     reversedHistory.forEach((w) => {
       const matched = w.exercises.find(
-        (ex) =>
-          ex.exerciseName.toLowerCase().trim() ===
-          selectedExerciseName.toLowerCase().trim()
+        (ex) => ex.exerciseName.toLowerCase().trim() === targetName
       );
 
       if (matched && matched.sets && matched.sets.length > 0) {
@@ -193,9 +277,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
 
     return sessions;
-  }, [history, selectedExerciseName]);
+  }, [history, selectedExerciseObj]);
 
-  const exercisePR = useMemo(() => {
+  const selectedExercisePR = useMemo(() => {
     if (exerciseHistoryData.length === 0) return null;
     let maxWeight = 0;
     let maxVolume = 0;
@@ -217,25 +301,117 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
   }, [exerciseHistoryData]);
 
-  // SVG Chart rendering helpers
+  // Muscle Groups volume aggregation
+  const muscleGroupsAnalytics = useMemo(() => {
+    const groups: Record<
+      MuscleGroup,
+      {
+        totalVolume: number;
+        exercisesCount: number;
+        sessionsCount: number;
+        progressionByWorkout: { date: string; volume: number }[];
+      }
+    > = {
+      legs: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+      chest: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+      back: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+      shoulders: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+      arms: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+      core: { totalVolume: 0, exercisesCount: 0, sessionsCount: 0, progressionByWorkout: [] },
+    };
+
+    // Count defined exercises
+    allProgramExercises.forEach((ex) => {
+      if (groups[ex.muscleGroup]) {
+        groups[ex.muscleGroup].exercisesCount += 1;
+      }
+    });
+
+    // Sum volume across all workouts
+    let grandTotalVolume = 0;
+    const reversed = [...history].reverse();
+
+    reversed.forEach((w) => {
+      const workoutGroupVolume: Record<MuscleGroup, number> = {
+        legs: 0,
+        chest: 0,
+        back: 0,
+        shoulders: 0,
+        arms: 0,
+        core: 0,
+      };
+
+      w.exercises.forEach((ex) => {
+        const foundDef = allProgramExercises.find(
+          (p) => p.name.toLowerCase().trim() === ex.exerciseName.toLowerCase().trim()
+        );
+        const group = foundDef ? foundDef.muscleGroup : 'legs';
+        const exVol = ex.sets.reduce((sum, s) => {
+          if (s.completed || s.weight > 0 || s.reps > 0) {
+            return sum + (Number(s.weight) || 0) * (Number(s.reps) || 0);
+          }
+          return sum;
+        }, 0);
+
+        if (exVol > 0) {
+          workoutGroupVolume[group] += exVol;
+          groups[group].totalVolume += exVol;
+          groups[group].sessionsCount += 1;
+          grandTotalVolume += exVol;
+        }
+      });
+
+      (Object.keys(workoutGroupVolume) as MuscleGroup[]).forEach((grp) => {
+        if (workoutGroupVolume[grp] > 0) {
+          groups[grp].progressionByWorkout.push({
+            date: formatDate(w.date),
+            volume: workoutGroupVolume[grp],
+          });
+        }
+      });
+    });
+
+    return {
+      groups,
+      grandTotalVolume,
+    };
+  }, [allProgramExercises, history]);
+
+  // Filtered exercises list for the "all exercises" view
+  const filteredExercises = useMemo(() => {
+    if (!exerciseSearch.trim()) return allProgramExercises;
+    const q = exerciseSearch.toLowerCase().trim();
+    return allProgramExercises.filter((ex) => {
+      const nameUk = ex.name.toLowerCase();
+      const nameEn = (ex.nameEn || '').toLowerCase();
+      const groupName = (MUSCLE_GROUPS_I18N[ex.muscleGroup]?.[lang] || '').toLowerCase();
+      return nameUk.includes(q) || nameEn.includes(q) || groupName.includes(q);
+    });
+  }, [allProgramExercises, exerciseSearch, lang]);
+
+  // Reusable SVG line chart component
   const renderLineChart = (
     data: { label: string; value: number }[],
     unit: string,
     strokeColor = '#10b981',
-    fillGradient = 'emerald'
+    fillGradient = 'emerald',
+    height = 180
   ) => {
     if (data.length < 2) {
       return (
-        <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
-          <Activity className="h-8 w-8 mb-2 text-slate-600" />
-          <p className="text-sm">Потрібно мінімум 2 записи для побудови графіка</p>
+        <div className="flex flex-col items-center justify-center py-8 text-center text-slate-500">
+          <Activity className="h-6 w-6 mb-1 text-slate-600" />
+          <p className="text-xs">
+            {lang === 'en'
+              ? 'Minimum 2 records needed for chart'
+              : 'Потрібно мінімум 2 записи для побудови графіка'}
+          </p>
         </div>
       );
     }
 
-    const width = 600;
-    const height = 220;
-    const padding = 35;
+    const width = 450;
+    const padding = 28;
 
     const values = data.map((d) => d.value);
     const minVal = Math.floor(Math.min(...values) * 0.98);
@@ -257,10 +433,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return (
       <div className="w-full overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full min-w-[480px] h-auto overflow-visible"
-        >
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[320px] h-auto overflow-visible">
           <defs>
             <linearGradient id={`grad-${fillGradient}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={strokeColor} stopOpacity="0.35" />
@@ -283,63 +456,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   strokeDasharray="4 4"
                   strokeWidth="1"
                 />
-                <text
-                  x={padding - 8}
-                  y={y + 4}
-                  fill="#94a3b8"
-                  fontSize="10"
-                  textAnchor="end"
-                  fontFamily="sans-serif"
-                >
+                <text x={padding - 6} y={y + 3} fill="#94a3b8" fontSize="9" textAnchor="end">
                   {val}
                 </text>
               </g>
             );
           })}
 
-          {/* Gradient area */}
           <path d={areaD} fill={`url(#grad-${fillGradient})`} />
-
-          {/* Polyline */}
           <path
             d={pathD}
             fill="none"
             stroke={strokeColor}
-            strokeWidth="3"
+            strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
-          {/* Points & Labels */}
           {points.map((pt, idx) => (
-            <g key={idx} className="group">
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r="4.5"
-                fill="#0f172a"
-                stroke={strokeColor}
-                strokeWidth="2.5"
-                className="transition-all hover:r-6"
-              />
-              <text
-                x={pt.x}
-                y={pt.y - 10}
-                fill="#f8fafc"
-                fontSize="11"
-                fontWeight="bold"
-                textAnchor="middle"
-              >
+            <g key={idx}>
+              <circle cx={pt.x} cy={pt.y} r="4" fill="#0f172a" stroke={strokeColor} strokeWidth="2" />
+              <text x={pt.x} y={pt.y - 8} fill="#f8fafc" fontSize="10" fontWeight="bold" textAnchor="middle">
                 {pt.value}
-                <tspan fontSize="9" fill="#94a3b8"> {unit}</tspan>
+                <tspan fontSize="8" fill="#94a3b8"> {unit}</tspan>
               </text>
-              <text
-                x={pt.x}
-                y={height - padding + 16}
-                fill="#94a3b8"
-                fontSize="10"
-                textAnchor="middle"
-              >
+              <text x={pt.x} y={height - padding + 14} fill="#94a3b8" fontSize="9" textAnchor="middle">
                 {pt.label}
               </text>
             </g>
@@ -349,66 +490,90 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     );
   };
 
-  // Prepare chart data for body metrics (chronological)
-  const bodyChartData = useMemo(() => {
-    const chron = [...measurements].reverse();
-    return chron.map((m) => {
-      let val = 0;
-      if (metricTab === 'weight') val = m.weightKg;
-      else if (metricTab === 'fat') val = m.bodyFatPercent || 0;
-      else if (metricTab === 'muscle') val = m.musclePercent || 0;
+  // Prepare chronological body datasets
+  const chronMeasurements = useMemo(() => [...measurements].reverse(), [measurements]);
 
-      const dateLabel = m.date.length > 5 ? m.date.slice(5) : m.date;
-      return {
-        label: dateLabel,
-        value: val,
-      };
-    }).filter((d) => d.value > 0);
-  }, [measurements, metricTab]);
+  const weightChartData = useMemo(() => {
+    return chronMeasurements
+      .filter((m) => m.weightKg > 0)
+      .map((m) => ({
+        label: m.date.length > 5 ? m.date.slice(5) : m.date,
+        value: m.weightKg,
+      }));
+  }, [chronMeasurements]);
+
+  const fatChartData = useMemo(() => {
+    return chronMeasurements
+      .filter((m) => m.bodyFatPercent !== undefined && m.bodyFatPercent > 0)
+      .map((m) => ({
+        label: m.date.length > 5 ? m.date.slice(5) : m.date,
+        value: m.bodyFatPercent!,
+      }));
+  }, [chronMeasurements]);
+
+  const muscleChartData = useMemo(() => {
+    return chronMeasurements
+      .filter((m) => m.musclePercent !== undefined && m.musclePercent > 0)
+      .map((m) => ({
+        label: m.date.length > 5 ? m.date.slice(5) : m.date,
+        value: m.musclePercent!,
+      }));
+  }, [chronMeasurements]);
 
   return (
     <div className="space-y-6">
-      {/* Dashboard Top Header & Mode Switcher */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-3xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
+      {/* Top Header & Tab Navigation */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-3xl bg-slate-900/90 border border-slate-800 p-5 shadow-lg">
         <div>
           <div className="flex items-center gap-2.5">
             <TrendingUp className="h-6 w-6 text-emerald-400" />
-            <h2 className="text-xl font-bold tracking-tight text-white">Дашборд прогресу</h2>
+            <h2 className="text-xl font-bold tracking-tight text-white">{t('dashboardTitle', lang)}</h2>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Аналітика робочої ваги у вправах, заміри тіла, вага та склад тканин
-          </p>
+          <p className="mt-1 text-xs text-slate-400">{t('dashboardSubtitle', lang)}</p>
         </div>
 
-        {/* Section switcher pills */}
-        <div className="flex rounded-2xl bg-slate-950 p-1 border border-slate-800">
+        {/* Section switcher pills: Body, All Exercises, Muscle Groups */}
+        <div className="flex flex-wrap rounded-2xl bg-slate-950 p-1 border border-slate-800">
           <button
-            onClick={() => setActiveSection('body')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              activeSection === 'body'
+            onClick={() => setActiveTab('body')}
+            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              activeTab === 'body'
                 ? 'bg-emerald-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Scale className="h-4 w-4" />
-            <span>Склад тіла та заміри</span>
+            <span>{t('dashboardTabBody', lang)}</span>
           </button>
           <button
-            onClick={() => setActiveSection('exercises')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              activeSection === 'exercises'
+            onClick={() => setActiveTab('exercises')}
+            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              activeTab === 'exercises'
                 ? 'bg-emerald-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Dumbbell className="h-4 w-4" />
-            <span>Прогрес у вправах</span>
+            <span>{t('dashboardTabExercises', lang)}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('muscles')}
+            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              activeTab === 'muscles'
+                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+            <span>{t('dashboardTabMuscles', lang)}</span>
           </button>
         </div>
       </div>
 
-      {/* SECTION 1: BODY MEASUREMENTS & COMPOSITION */}
-      {activeSection === 'body' && (
+      {/* ========================================================= */}
+      {/* SECTION 1: BODY MEASUREMENTS & COMPOSITION (ALL 3 CHARTS) */}
+      {/* ========================================================= */}
+      {activeTab === 'body' && (
         <div className="space-y-6">
           {/* Top KPI Cards: Вага, Жир, Мʼязи */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -416,7 +581,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Вага тіла
+                  {t('bodyWeight', lang)}
                 </span>
                 <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
                   <Scale className="h-5 w-5" />
@@ -426,7 +591,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="text-3xl font-extrabold text-white">
                   {latestMeas ? `${latestMeas.weightKg}` : '—'}
                 </span>
-                <span className="text-sm font-semibold text-slate-400">кг</span>
+                <span className="text-sm font-semibold text-slate-400">{t('kg', lang)}</span>
                 {weightDelta !== null && (
                   <span
                     className={`ml-auto text-xs font-bold px-2 py-0.5 rounded-full ${
@@ -437,12 +602,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         : 'bg-slate-800 text-slate-400'
                     }`}
                   >
-                    {weightDelta > 0 ? `+${weightDelta}` : weightDelta} кг
+                    {weightDelta > 0 ? `+${weightDelta}` : weightDelta} {t('kg', lang)}
                   </span>
                 )}
               </div>
               <div className="mt-2 text-[11px] text-slate-500">
-                {latestMeas ? `Останній замір: ${formatDate(latestMeas.date)}` : 'Записів немає'}
+                {latestMeas ? `${t('lastMeasurement', lang)}: ${formatDate(latestMeas.date)}` : t('noRecords', lang)}
               </div>
             </div>
 
@@ -450,7 +615,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Відсоток жиру
+                  {t('bodyFat', lang)}
                 </span>
                 <div className="rounded-xl bg-amber-500/10 p-2 text-amber-400">
                   <Percent className="h-5 w-5" />
@@ -476,7 +641,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 )}
               </div>
               <div className="mt-2 text-[11px] text-slate-500">
-                {latestMeas?.bodyFatPercent ? 'Ціль: підтримання рельєфу' : 'Не вказано в замірі'}
+                {latestMeas?.bodyFatPercent ? (lang === 'en' ? 'Target: lean physique' : 'Ціль: підтримання рельєфу') : t('noRecords', lang)}
               </div>
             </div>
 
@@ -484,7 +649,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Відсоток мʼязів
+                  {t('muscleMass', lang)}
                 </span>
                 <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-400">
                   <Activity className="h-5 w-5" />
@@ -510,19 +675,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 )}
               </div>
               <div className="mt-2 text-[11px] text-slate-500">
-                {latestMeas?.musclePercent ? 'Суха мʼязова маса' : 'Не вказано в замірі'}
+                {latestMeas?.musclePercent ? (lang === 'en' ? 'Skeletal muscle mass' : 'Суха мʼязова маса') : t('noRecords', lang)}
               </div>
             </div>
           </div>
 
-          {/* Action Row: Add measurement & sample seed */}
+          {/* Action Row */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={() => setIsAddModalOpen(true)}
               className="flex items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 transition active:scale-95"
             >
               <Plus className="h-5 w-5" />
-              <span>Записати новий замір</span>
+              <span>{t('recordNewMeasurement', lang)}</span>
             </button>
 
             {measurements.length === 0 && (
@@ -531,85 +696,97 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className="flex items-center gap-2 rounded-2xl bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition"
               >
                 <Sparkles className="h-4 w-4 text-amber-400" />
-                <span>Завантажити зразок даних (3 заміри)</span>
+                <span>{t('loadSampleMeasurements', lang)}</span>
               </button>
             )}
           </div>
 
-          {/* Chart Panel */}
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* ALL 3 BODY COMPOSITION CHARTS SIMULTANEOUSLY */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">Динаміка складу тіла</h3>
-                <p className="text-xs text-slate-400">Графік зміни параметрів з часом</p>
-              </div>
-
-              {/* Chart metric selector */}
-              <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800 self-start sm:self-auto">
-                <button
-                  onClick={() => setMetricTab('weight')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    metricTab === 'weight'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  Вага (кг)
-                </button>
-                <button
-                  onClick={() => setMetricTab('fat')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    metricTab === 'fat'
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  % Жиру
-                </button>
-                <button
-                  onClick={() => setMetricTab('muscle')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    metricTab === 'muscle'
-                      ? 'bg-cyan-500 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  % Мʼязів
-                </button>
+                <h3 className="text-base font-bold text-white">{t('bodyCompositionTrends', lang)}</h3>
+                <p className="text-xs text-slate-400">
+                  {lang === 'en'
+                    ? 'Simultaneous trends for weight, body fat %, and muscle mass %'
+                    : 'Одночасне відображення динаміки ваги, % жиру та % мʼязів'}
+                </p>
               </div>
             </div>
 
-            {renderLineChart(
-              bodyChartData,
-              metricTab === 'weight' ? 'кг' : '%',
-              metricTab === 'weight' ? '#10b981' : metricTab === 'fat' ? '#f59e0b' : '#06b6d4',
-              metricTab === 'weight' ? 'emerald' : metricTab === 'fat' ? 'amber' : 'cyan'
-            )}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Chart 1: Weight */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Scale className="h-4 w-4 text-emerald-400" />
+                    <h4 className="text-xs font-bold text-white uppercase">{t('bodyWeight', lang)} ({t('kg', lang)})</h4>
+                  </div>
+                  {weightDelta !== null && (
+                    <span className="text-[11px] font-bold text-emerald-400">
+                      {weightDelta > 0 ? `+${weightDelta}` : weightDelta} {t('kg', lang)}
+                    </span>
+                  )}
+                </div>
+                {renderLineChart(weightChartData, t('kg', lang), '#10b981', 'emerald', 160)}
+              </div>
+
+              {/* Chart 2: Body Fat % */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Percent className="h-4 w-4 text-amber-400" />
+                    <h4 className="text-xs font-bold text-white uppercase">{t('bodyFat', lang)} (%)</h4>
+                  </div>
+                  {fatDelta !== null && (
+                    <span className="text-[11px] font-bold text-amber-400">
+                      {fatDelta > 0 ? `+${fatDelta}` : fatDelta}%
+                    </span>
+                  )}
+                </div>
+                {renderLineChart(fatChartData, '%', '#f59e0b', 'amber', 160)}
+              </div>
+
+              {/* Chart 3: Muscle % */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-cyan-400" />
+                    <h4 className="text-xs font-bold text-white uppercase">{t('muscleMass', lang)} (%)</h4>
+                  </div>
+                  {muscleDelta !== null && (
+                    <span className="text-[11px] font-bold text-cyan-400">
+                      {muscleDelta > 0 ? `+${muscleDelta}` : muscleDelta}%
+                    </span>
+                  )}
+                </div>
+                {renderLineChart(muscleChartData, '%', '#06b6d4', 'cyan', 160)}
+              </div>
+            </div>
           </div>
 
           {/* Body Girth Measurements (Обхвати в см) */}
           <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white">Обхвати та заміри тіла (см)</h3>
-                <p className="text-xs text-slate-400">
-                  Поточні показники та різниця з першим заміром
-                </p>
-              </div>
+            <div>
+              <h3 className="text-base font-bold text-white">{t('bodyMeasurementsGirths', lang)}</h3>
+              <p className="text-xs text-slate-400">
+                {lang === 'en'
+                  ? 'Current girths and comparison with baseline measurement'
+                  : 'Поточні показники та різниця з першим заміром'}
+              </p>
             </div>
 
             {latestMeas ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                 {[
-                  { key: 'waistCm', label: 'Талія', val: latestMeas.waistCm, unit: 'см' },
-                  { key: 'chestCm', label: 'Груди', val: latestMeas.chestCm, unit: 'см' },
-                  { key: 'hipsCm', label: 'Стегна', val: latestMeas.hipsCm, unit: 'см' },
-                  { key: 'bicepCm', label: 'Біцепс', val: latestMeas.bicepCm, unit: 'см' },
-                  { key: 'thighCm', label: 'Стегно', val: latestMeas.thighCm, unit: 'см' },
-                  { key: 'calvesCm', label: 'Литки', val: latestMeas.calvesCm, unit: 'см' },
-                  { key: 'shouldersCm', label: 'Плечі', val: latestMeas.shouldersCm, unit: 'см' },
+                  { key: 'waistCm', label: t('waist', lang), val: latestMeas.waistCm, unit: t('cm', lang) },
+                  { key: 'chestCm', label: t('chest', lang), val: latestMeas.chestCm, unit: t('cm', lang) },
+                  { key: 'hipsCm', label: t('hips', lang), val: latestMeas.hipsCm, unit: t('cm', lang) },
+                  { key: 'bicepCm', label: t('bicep', lang), val: latestMeas.bicepCm, unit: t('cm', lang) },
+                  { key: 'thighCm', label: t('thigh', lang), val: latestMeas.thighCm, unit: t('cm', lang) },
+                  { key: 'calvesCm', label: t('calves', lang), val: latestMeas.calvesCm, unit: t('cm', lang) },
+                  { key: 'shouldersCm', label: t('shoulders', lang), val: latestMeas.shouldersCm, unit: t('cm', lang) },
                 ].map((item) => {
-                  // Find delta with first recorded measurement for this part
                   const oldestWithMetric = [...measurements]
                     .reverse()
                     .find((m) => (m as any)[item.key] !== undefined);
@@ -636,17 +813,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {delta !== null ? (
                         <span
                           className={`text-[10px] font-bold ${
-                            delta > 0
-                              ? 'text-cyan-400'
-                              : delta < 0
-                              ? 'text-emerald-400'
-                              : 'text-slate-500'
+                            delta > 0 ? 'text-cyan-400' : delta < 0 ? 'text-emerald-400' : 'text-slate-500'
                           }`}
                         >
-                          {delta > 0 ? `+${delta}` : delta} см
+                          {delta > 0 ? `+${delta}` : delta} {t('cm', lang)}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-600">База</span>
+                        <span className="text-[10px] text-slate-600">{t('baseLine', lang)}</span>
                       )}
                     </div>
                   );
@@ -654,7 +827,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             ) : (
               <div className="py-8 text-center text-slate-500 text-sm">
-                Ще немає замірів обхватів. Натисніть «Записати новий замір», щоб додати перші виміри.
+                {lang === 'en'
+                  ? 'No circumference records yet. Click "Log New Measurement" to begin.'
+                  : 'Ще немає замірів обхватів. Натисніть «Записати новий замір», щоб додати перші виміри.'}
               </div>
             )}
           </div>
@@ -662,19 +837,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Measurements History Table */}
           {measurements.length > 0 && (
             <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-              <h3 className="text-base font-bold text-white">Історія замірів</h3>
+              <h3 className="text-base font-bold text-white">{t('measurementsHistory', lang)}</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-800 text-slate-400 uppercase">
                     <tr>
-                      <th className="py-2.5 px-3">Дата</th>
-                      <th className="py-2.5 px-3">Вага</th>
-                      <th className="py-2.5 px-3">% Жиру</th>
-                      <th className="py-2.5 px-3">% Мʼязів</th>
-                      <th className="py-2.5 px-3">Талія / Груди / Стегна</th>
-                      <th className="py-2.5 px-3">Біцепс / Стегно</th>
-                      <th className="py-2.5 px-3">Нотатка</th>
-                      <th className="py-2.5 px-3 text-right">Дія</th>
+                      <th className="py-2.5 px-3">{t('date', lang)}</th>
+                      <th className="py-2.5 px-3">{t('bodyWeight', lang)}</th>
+                      <th className="py-2.5 px-3">{t('bodyFat', lang)}</th>
+                      <th className="py-2.5 px-3">{t('muscleMass', lang)}</th>
+                      <th className="py-2.5 px-3">
+                        {t('waist', lang)} / {t('chest', lang)} / {t('hips', lang)}
+                      </th>
+                      <th className="py-2.5 px-3">
+                        {t('bicep', lang)} / {t('thigh', lang)}
+                      </th>
+                      <th className="py-2.5 px-3">{t('measurementNote', lang)}</th>
+                      <th className="py-2.5 px-3 text-right">{t('actions', lang)}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 text-slate-200">
@@ -684,28 +863,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           {formatDate(m.date)}
                         </td>
                         <td className="py-3 px-3 font-bold text-emerald-400">
-                          {m.weightKg} кг
+                          {m.weightKg} {t('kg', lang)}
                         </td>
-                        <td className="py-3 px-3">
-                          {m.bodyFatPercent ? `${m.bodyFatPercent}%` : '—'}
-                        </td>
-                        <td className="py-3 px-3">
-                          {m.musclePercent ? `${m.musclePercent}%` : '—'}
+                        <td className="py-3 px-3">{m.bodyFatPercent ? `${m.bodyFatPercent}%` : '—'}</td>
+                        <td className="py-3 px-3">{m.musclePercent ? `${m.musclePercent}%` : '—'}</td>
+                        <td className="py-3 px-3 text-slate-300">
+                          {m.waistCm || '—'} / {m.chestCm || '—'} / {m.hipsCm || '—'} {t('cm', lang)}
                         </td>
                         <td className="py-3 px-3 text-slate-300">
-                          {m.waistCm || '—'} / {m.chestCm || '—'} / {m.hipsCm || '—'} см
+                          {m.bicepCm || '—'} / {m.thighCm || '—'} {t('cm', lang)}
                         </td>
-                        <td className="py-3 px-3 text-slate-300">
-                          {m.bicepCm || '—'} / {m.thighCm || '—'} см
-                        </td>
-                        <td className="py-3 px-3 text-slate-400 max-w-xs truncate">
-                          {m.notes || '—'}
-                        </td>
+                        <td className="py-3 px-3 text-slate-400 max-w-xs truncate">{m.notes || '—'}</td>
                         <td className="py-3 px-3 text-right">
                           <button
                             onClick={() => handleDeleteMeasurement(m.id)}
                             className="rounded-lg p-1.5 text-slate-500 hover:text-red-400 hover:bg-slate-800 transition"
-                            title="Видалити запис"
+                            title="Delete"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -720,190 +893,336 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* SECTION 2: EXERCISE PROGRESSION */}
-      {activeSection === 'exercises' && (
+      {/* ========================================================= */}
+      {/* SECTION 2: ALL EXERCISES LIST (NO DROPDOWN) + PROGRESSION */}
+      {/* ========================================================= */}
+      {activeTab === 'exercises' && (
         <div className="space-y-6">
-          {/* Exercise Picker Card */}
+          {/* Search and Header */}
           <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
-              Оберіть вправу для детального аналізу
-            </label>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <select
-                value={selectedExerciseName}
-                onChange={(e) => setSelectedExerciseName(e.target.value)}
-                className="w-full sm:max-w-md rounded-2xl bg-slate-950 border border-slate-700 px-4 py-3 text-sm font-bold text-white focus:border-emerald-500 focus:outline-none"
-              >
-                {allProgramExercises.map((ex) => (
-                  <option key={ex.id} value={ex.name}>
-                    {ex.name} (День {ex.workoutLetters.join(', ')})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-white">{t('allExercisesTitle', lang)}</h3>
+                <p className="text-xs text-slate-400">{t('allExercisesSubtitle', lang)}</p>
+              </div>
 
-          {/* Exercise PR & Stats Overview */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Рекорд ваги (PR)
-                </span>
-                <div className="rounded-xl bg-amber-500/10 p-2 text-amber-400">
-                  <Trophy className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-white">
-                  {exercisePR ? exercisePR.maxWeight : '—'}
-                </span>
-                <span className="text-sm font-semibold text-slate-400">кг</span>
-              </div>
-              <div className="mt-2 text-[11px] text-slate-500">
-                Максимальна піднята вага
+              {/* Search bar */}
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder={lang === 'en' ? 'Search exercises...' : 'Пошук вправи...'}
+                  value={exerciseSearch}
+                  onChange={(e) => setExerciseSearch(e.target.value)}
+                  className="w-full rounded-2xl bg-slate-950 border border-slate-800 pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
               </div>
             </div>
 
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Приріст ваги
-                </span>
-                <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
-                  <TrendingUp className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-white">
-                  {exercisePR && exercisePR.totalSessions > 1
-                    ? `${exercisePR.weightGain > 0 ? '+' : ''}${exercisePR.weightGain}`
-                    : '0'}
-                </span>
-                <span className="text-sm font-semibold text-slate-400">кг</span>
-              </div>
-              <div className="mt-2 text-[11px] text-slate-500">
-                З першого зафіксованого разу
-              </div>
-            </div>
+            {/* Grid of ALL exercises */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1">
+              {filteredExercises.map((ex) => {
+                const normKey = ex.name.toLowerCase().trim();
+                const isSelected = normKey === selectedExerciseKey;
+                const stats = allExercisesStats.get(normKey);
+                const displayName = lang === 'en' && ex.nameEn ? ex.nameEn : ex.name;
+                const groupName = MUSCLE_GROUPS_I18N[ex.muscleGroup]?.[lang] || ex.muscleGroup;
 
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Рекорд тоннажу
-                </span>
-                <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-400">
-                  <Activity className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-white">
-                  {exercisePR ? exercisePR.maxVolume : '—'}
-                </span>
-                <span className="text-sm font-semibold text-slate-400">кг</span>
-              </div>
-              <div className="mt-2 text-[11px] text-slate-500">
-                Обʼєм за одне тренування
-              </div>
-            </div>
-
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Кількість тренувань
-                </span>
-                <div className="rounded-xl bg-teal-500/10 p-2 text-teal-400">
-                  <Calendar className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold text-white">
-                  {exercisePR ? exercisePR.totalSessions : '0'}
-                </span>
-                <span className="text-sm font-semibold text-slate-400">сесій</span>
-              </div>
-              <div className="mt-2 text-[11px] text-slate-500">
-                У збереженій історії
-              </div>
-            </div>
-          </div>
-
-          {/* Exercise Progression Chart */}
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-white">
-                Прогрес робочої ваги: {selectedExerciseName}
-              </h3>
-              <p className="text-xs text-slate-400">
-                Максимальна вага (кг) у кожному тренувальному дні
-              </p>
-            </div>
-
-            {renderLineChart(
-              exerciseHistoryData.map((s) => ({
-                label: formatDate(s.date),
-                value: s.maxWeight,
-              })),
-              'кг',
-              '#10b981',
-              'emerald'
-            )}
-          </div>
-
-          {/* Exercise Session Details History */}
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
-            <h3 className="text-base font-bold text-white">
-              Історія виконання вправи «{selectedExerciseName}»
-            </h3>
-
-            {exerciseHistoryData.length > 0 ? (
-              <div className="space-y-3">
-                {[...exerciseHistoryData].reverse().map((session, sIdx) => (
-                  <div
-                    key={sIdx}
-                    className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                return (
+                  <button
+                    key={normKey}
+                    type="button"
+                    onClick={() => setSelectedExerciseKey(normKey)}
+                    className={`rounded-2xl p-3.5 text-left transition-all border active:scale-98 ${
+                      isSelected
+                        ? 'bg-emerald-950/30 border-emerald-500 shadow-md shadow-emerald-500/10'
+                        : 'bg-slate-950/70 border-slate-800/80 hover:bg-slate-800/50 hover:border-slate-700'
+                    }`}
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-400">
-                          День {session.workoutLetter}
-                        </span>
-                        <span className="text-sm font-bold text-white">
-                          {formatDate(session.date)}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {session.sets.map((set, setIdx) => (
-                          <span
-                            key={setIdx}
-                            className="inline-flex items-center rounded-xl bg-slate-800/90 border border-slate-700/60 px-3 py-1 text-xs font-semibold text-slate-200"
-                          >
-                            <span className="text-emerald-400 font-bold mr-1">
-                              {set.weight} кг
-                            </span>
-                            <span className="text-slate-400">×</span>
-                            <span className="ml-1 text-slate-300 font-bold">
-                              {set.reps} повт
-                            </span>
-                          </span>
-                        ))}
-                      </div>
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <span className="text-xs font-bold text-white leading-tight line-clamp-1">
+                        {displayName}
+                      </span>
+                      <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 shrink-0">
+                        {ex.workoutLetters.join(', ')}
+                      </span>
                     </div>
 
-                    <div className="text-right sm:border-l sm:border-slate-800 sm:pl-4">
-                      <div className="text-xs text-slate-400">Тоннаж сесії</div>
-                      <div className="text-sm font-extrabold text-cyan-400">
-                        {session.volume} кг
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 border border-slate-800">
+                        {groupName}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {stats && stats.prWeight > 0 ? (
+                          <>
+                            <Trophy className="h-3 w-3 text-amber-400" />
+                            <span className="font-mono font-bold text-emerald-400">
+                              {stats.prWeight} {t('kg', lang)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-slate-600">—</span>
+                        )}
                       </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Selected Exercise Details & Charts */}
+          {selectedExerciseObj && (
+            <div className="space-y-6">
+              {/* Stats overview cards for selected exercise */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t('maxWeightPR', lang)}
+                    </span>
+                    <div className="rounded-xl bg-amber-500/10 p-2 text-amber-400">
+                      <Trophy className="h-5 w-5" />
                     </div>
                   </div>
-                ))}
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold text-white">
+                      {selectedExercisePR ? selectedExercisePR.maxWeight : '—'}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-400">{t('kg', lang)}</span>
+                  </div>
+                  <div className="mt-2 text-[11px] text-slate-500">{t('maxLiftedWeight', lang)}</div>
+                </div>
+
+                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t('weightGain', lang)}
+                    </span>
+                    <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
+                      <TrendingUp className="h-5 w-5" />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold text-white">
+                      {selectedExercisePR && selectedExercisePR.totalSessions > 1
+                        ? `${selectedExercisePR.weightGain > 0 ? '+' : ''}${selectedExercisePR.weightGain}`
+                        : '0'}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-400">{t('kg', lang)}</span>
+                  </div>
+                  <div className="mt-2 text-[11px] text-slate-500">{t('sinceFirstTime', lang)}</div>
+                </div>
+
+                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t('maxVolume', lang)}
+                    </span>
+                    <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-400">
+                      <Activity className="h-5 w-5" />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold text-white">
+                      {selectedExercisePR ? selectedExercisePR.maxVolume : '—'}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-400">{t('kg', lang)}</span>
+                  </div>
+                  <div className="mt-2 text-[11px] text-slate-500">{t('volumePerWorkout', lang)}</div>
+                </div>
+
+                <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t('totalSessions', lang)}
+                    </span>
+                    <div className="rounded-xl bg-teal-500/10 p-2 text-teal-400">
+                      <Calendar className="h-5 w-5" />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold text-white">
+                      {selectedExercisePR ? selectedExercisePR.totalSessions : '0'}
+                    </span>
+                  </div>
+                  <div className="mt-2 text-[11px] text-slate-500">{t('inHistory', lang)}</div>
+                </div>
               </div>
-            ) : (
-              <div className="py-8 text-center text-slate-500 text-sm">
-                Для цієї вправи ще немає завершених тренувань. Проводьте тренування або завантажте зразок історії.
+
+              {/* Progression Chart */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    {t('progressionChart', lang)}: {lang === 'en' && selectedExerciseObj.nameEn ? selectedExerciseObj.nameEn : selectedExerciseObj.name}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    {lang === 'en' ? 'Max working weight (kg) per completed session' : 'Максимальна робоча вага (кг) по кожному тренуванню'}
+                  </p>
+                </div>
+
+                {renderLineChart(
+                  exerciseHistoryData.map((s) => ({
+                    label: formatDate(s.date),
+                    value: s.maxWeight,
+                  })),
+                  t('kg', lang),
+                  '#10b981',
+                  'emerald',
+                  200
+                )}
               </div>
-            )}
+
+              {/* Exercise Session Details History */}
+              <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
+                <h3 className="text-base font-bold text-white">
+                  {t('exerciseSessionHistory', lang)}: «{lang === 'en' && selectedExerciseObj.nameEn ? selectedExerciseObj.nameEn : selectedExerciseObj.name}»
+                </h3>
+
+                {exerciseHistoryData.length > 0 ? (
+                  <div className="space-y-3">
+                    {[...exerciseHistoryData].reverse().map((session, sIdx) => (
+                      <div
+                        key={sIdx}
+                        className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-lg bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-400">
+                              {lang === 'en' ? 'Day ' : 'День '} {session.workoutLetter}
+                            </span>
+                            <span className="text-sm font-bold text-white">
+                              {formatDate(session.date)}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {session.sets.map((set, setIdx) => (
+                              <span
+                                key={setIdx}
+                                className="inline-flex items-center rounded-xl bg-slate-800/90 border border-slate-700/60 px-3 py-1 text-xs font-semibold text-slate-200"
+                              >
+                                <span className="text-emerald-400 font-bold mr-1">
+                                  {set.weight} {t('kg', lang)}
+                                </span>
+                                <span className="text-slate-400">×</span>
+                                <span className="ml-1 text-slate-300 font-bold">
+                                  {set.reps} {lang === 'en' ? 'reps' : 'повт'}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="text-right sm:border-l sm:border-slate-800 sm:pl-4">
+                          <div className="text-xs text-slate-400">{t('volumePerWorkout', lang)}</div>
+                          <div className="text-sm font-extrabold text-cyan-400">
+                            {session.volume} {t('kg', lang)}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-slate-500 text-sm">
+                    {t('noSessionsForExercise', lang)}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* SECTION 3: MUSCLE GROUPS DASHBOARD (VOLUME & PROGRESS)    */}
+      {/* ========================================================= */}
+      {activeTab === 'muscles' && (
+        <div className="space-y-6">
+          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-md space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-white">{t('muscleGroupAnalytics', lang)}</h3>
+              <p className="text-xs text-slate-400">{t('muscleGroupSubtitle', lang)}</p>
+            </div>
+
+            {/* Muscle groups breakdown cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {(
+                [
+                  { key: 'legs', color: '#10b981', gradient: 'emerald' },
+                  { key: 'chest', color: '#38bdf8', gradient: 'sky' },
+                  { key: 'back', color: '#818cf8', gradient: 'indigo' },
+                  { key: 'shoulders', color: '#f59e0b', gradient: 'amber' },
+                  { key: 'arms', color: '#ec4899', gradient: 'pink' },
+                  { key: 'core', color: '#a855f7', gradient: 'purple' },
+                ] as { key: MuscleGroup; color: string; gradient: string }[]
+              ).map((item) => {
+                const groupData = muscleGroupsAnalytics.groups[item.key];
+                const share =
+                  muscleGroupsAnalytics.grandTotalVolume > 0
+                    ? Math.round((groupData.totalVolume / muscleGroupsAnalytics.grandTotalVolume) * 100)
+                    : 0;
+
+                const groupTitle = MUSCLE_GROUPS_I18N[item.key]?.[lang] || item.key;
+
+                return (
+                  <div
+                    key={item.key}
+                    className="rounded-3xl bg-slate-950/80 border border-slate-800 p-5 shadow-md flex flex-col justify-between space-y-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <h4 className="text-sm font-extrabold text-white uppercase">{groupTitle}</h4>
+                      </div>
+                      <span className="text-xs font-bold text-slate-400">{share}%</span>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] text-slate-400 uppercase font-semibold">
+                        {t('totalVolumeByGroup', lang)}
+                      </div>
+                      <div className="text-2xl font-black text-white mt-1">
+                        {groupData.totalVolume.toLocaleString()} <span className="text-xs font-normal text-slate-400">{t('kg', lang)}</span>
+                      </div>
+                    </div>
+
+                    {/* Progress bar of volume share */}
+                    <div className="space-y-1">
+                      <div className="h-2 w-full rounded-full bg-slate-900 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${share}%`, backgroundColor: item.color }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Mini trendline if sessions exist */}
+                    {groupData.progressionByWorkout.length >= 2 ? (
+                      <div className="pt-2 border-t border-slate-900">
+                        <div className="text-[10px] text-slate-500 mb-1">{t('trend', lang)}:</div>
+                        {renderLineChart(
+                          groupData.progressionByWorkout.map((p) => ({
+                            label: p.date,
+                            value: p.volume,
+                          })),
+                          t('kg', lang),
+                          item.color,
+                          item.gradient,
+                          120
+                        )}
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t border-slate-900 text-[11px] text-slate-600">
+                        {groupData.exercisesCount} {t('exercisesCount', lang).toLowerCase()}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -921,7 +1240,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <Scale className="h-6 w-6 text-emerald-400" />
-                <h3 className="text-lg font-bold">Новий замір тіла</h3>
+                <h3 className="text-lg font-bold">{t('newMeasurementTitle', lang)}</h3>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
@@ -933,10 +1252,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <form onSubmit={handleAddMeasurement} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Date */}
                 <div>
                   <label className="text-xs font-semibold text-slate-400 block mb-1">
-                    Дата заміру
+                    {t('measurementDate', lang)}
                   </label>
                   <input
                     type="date"
@@ -947,15 +1265,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
 
-                {/* Weight */}
                 <div>
                   <label className="text-xs font-semibold text-slate-400 block mb-1">
-                    Вага тіла (кг) *
+                    {t('bodyWeightLabel', lang)}
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    placeholder="наприклад 79.5"
+                    placeholder="79.5"
                     value={formWeight}
                     onChange={(e) => setFormWeight(e.target.value)}
                     className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
@@ -963,30 +1280,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
 
-                {/* Body Fat % */}
                 <div>
                   <label className="text-xs font-semibold text-slate-400 block mb-1">
-                    Відсоток жиру (%)
+                    {t('bodyFatLabel', lang)}
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    placeholder="наприклад 16.0"
+                    placeholder="16.0"
                     value={formFat}
                     onChange={(e) => setFormFat(e.target.value)}
                     className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
 
-                {/* Muscle % */}
                 <div>
                   <label className="text-xs font-semibold text-slate-400 block mb-1">
-                    Відсоток мʼязів (%)
+                    {t('musclePercentLabel', lang)}
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    placeholder="наприклад 42.5"
+                    placeholder="42.5"
                     value={formMuscle}
                     onChange={(e) => setFormMuscle(e.target.value)}
                     className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
@@ -994,16 +1309,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              {/* Circumferences Divider */}
               <div className="pt-2 border-t border-slate-800">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Заміри обхватів (в сантиметрах)
+                  {t('girthsHeading', lang)}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Талія (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('waist', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1014,7 +1328,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Груди (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('chest', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1025,7 +1339,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Стегна (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('hips', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1036,7 +1350,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Біцепс (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('bicep', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1047,7 +1361,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Стегно ноги (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('thigh', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1058,7 +1372,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Литки (см)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t('calves', lang)} ({t('cm', lang)})</label>
                   <input
                     type="number"
                     step="0.5"
@@ -1071,7 +1385,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
 
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">Плечі (см)</label>
+                <label className="text-[11px] text-slate-400 block mb-1">{t('shoulders', lang)} ({t('cm', lang)})</label>
                 <input
                   type="number"
                   step="0.5"
@@ -1084,11 +1398,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div>
                 <label className="text-xs font-semibold text-slate-400 block mb-1">
-                  Нотатка до заміру
+                  {t('measurementNote', lang)}
                 </label>
                 <input
                   type="text"
-                  placeholder="наприклад: ранок після вихідних, відчуття легкості"
+                  placeholder="notes..."
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
@@ -1101,13 +1415,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setIsAddModalOpen(false)}
                   className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white"
                 >
-                  Скасувати
+                  {t('cancel', lang)}
                 </button>
                 <button
                   type="submit"
                   className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition"
                 >
-                  Зберегти замір
+                  {t('saveMeasurement', lang)}
                 </button>
               </div>
             </form>

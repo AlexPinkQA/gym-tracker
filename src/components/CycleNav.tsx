@@ -1,11 +1,12 @@
 import React from 'react';
-import { WorkoutDefinition } from '../types';
+import { WorkoutDefinition, Language } from '../types';
 
 interface CycleNavProps {
   workouts: WorkoutDefinition[];
   currentLetter: string;
   onSelectLetter: (letter: string) => void;
   recentLettersCompleted?: string[];
+  lang?: Language;
 }
 
 export const CycleNav: React.FC<CycleNavProps> = ({
@@ -13,15 +14,20 @@ export const CycleNav: React.FC<CycleNavProps> = ({
   currentLetter,
   onSelectLetter,
   recentLettersCompleted = [],
+  lang = 'uk',
 }) => {
+  const currentIdx = workouts.findIndex((w) => w.letter === currentLetter);
+
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          5-денний цикл тренувань
+          {lang === 'uk' ? '5-денний цикл тренувань' : '5-Day Workout Cycle'}
         </span>
         <span className="text-xs font-medium text-emerald-400">
-          Поточне: День {workouts.findIndex((w) => w.letter === currentLetter) + 1} з 5 (Тренування {currentLetter})
+          {lang === 'uk'
+            ? `Поточне: День ${currentIdx + 1} з 5 (Тренування ${currentLetter})`
+            : `Active: Day ${currentIdx + 1} of 5 (Workout ${currentLetter})`}
         </span>
       </div>
 
@@ -58,7 +64,7 @@ export const CycleNav: React.FC<CycleNavProps> = ({
               </div>
 
               <span className="text-[10px] font-medium text-slate-400 truncate max-w-full hidden sm:block mt-0.5">
-                День {idx + 1}
+                {lang === 'uk' ? `День ${idx + 1}` : `Day ${idx + 1}`}
               </span>
 
               {isActive && (

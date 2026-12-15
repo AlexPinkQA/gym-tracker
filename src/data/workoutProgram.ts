@@ -5,11 +5,15 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
     id: 'A',
     letter: 'A',
     title: 'Тренування A',
+    titleEn: 'Workout A',
     subtitle: 'Ноги, груди, спина, плечі',
+    subtitleEn: 'Legs, Chest, Back, Shoulders',
     exercises: [
       {
         id: 'leg-press',
         name: 'Жим ногами',
+        nameEn: 'Leg Press',
+        muscleGroup: 'legs',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -17,6 +21,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'leg-curls',
         name: 'Згинання ніг у тренажері',
+        nameEn: 'Seated Leg Curls',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -24,6 +30,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'incline-chest-press',
         name: 'Жим на верх грудей',
+        nameEn: 'Incline Chest Press',
+        muscleGroup: 'chest',
         target: '3 × 8–12',
         defaultSets: 3,
         defaultReps: '8-12',
@@ -31,6 +39,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'lat-pulldown',
         name: 'Вертикальна тяга до грудей',
+        nameEn: 'Lat Pulldown',
+        muscleGroup: 'back',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -38,6 +48,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'lateral-raises',
         name: 'Розведення рук у сторони',
+        nameEn: 'Dumbbell Lateral Raises',
+        muscleGroup: 'shoulders',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -45,6 +57,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'calf-raises',
         name: 'Підйоми на носки стоячи',
+        nameEn: 'Standing Calf Raises',
+        muscleGroup: 'legs',
         target: '3 × 12–20',
         defaultSets: 3,
         defaultReps: '12-20',
@@ -55,11 +69,15 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
     id: 'B',
     letter: 'B',
     title: 'Тренування B',
+    titleEn: 'Workout B',
     subtitle: 'Сідниці, груди, спина, руки',
+    subtitleEn: 'Glutes, Chest, Back, Arms',
     exercises: [
       {
         id: 'hip-thrust',
         name: 'Сідничний місток',
+        nameEn: 'Hip Thrust Machine',
+        muscleGroup: 'legs',
         target: '3 × 10–15',
         defaultSets: 3,
         defaultReps: '10-15',
@@ -67,6 +85,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'leg-extension',
         name: 'Розгинання ніг',
+        nameEn: 'Leg Extensions',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -74,6 +94,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'mid-chest-press',
         name: 'Жим на середину грудей',
+        nameEn: 'Chest Press Machine',
+        muscleGroup: 'chest',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -81,6 +103,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'chest-supported-row',
         name: 'Горизонтальна тяга з упором грудьми',
+        nameEn: 'Chest-Supported Row',
+        muscleGroup: 'back',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -88,6 +112,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'rear-delt-flyes',
         name: 'Розведення рук назад у тренажері (задня дельта)',
+        nameEn: 'Rear Delt Flyes / Reverse Pec Deck',
+        muscleGroup: 'shoulders',
         target: '3 × 12–15',
         defaultSets: 3,
         defaultReps: '12-15',
@@ -95,6 +121,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'bicep-curls-db',
         name: 'Згинання рук з гантелями',
+        nameEn: 'Dumbbell Bicep Curls',
+        muscleGroup: 'arms',
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
@@ -102,6 +130,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'tricep-extension',
         name: 'Розгинання рук на трицепс',
+        nameEn: 'Tricep Cable Pushdown',
+        muscleGroup: 'arms',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -112,11 +142,15 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
     id: 'C',
     letter: 'C',
     title: 'Тренування C',
+    titleEn: 'Workout C',
     subtitle: 'Ноги, груди, спина, плечі',
+    subtitleEn: 'Legs, Chest, Back, Shoulders',
     exercises: [
       {
         id: 'leg-press',
         name: 'Жим ногами',
+        nameEn: 'Leg Press',
+        muscleGroup: 'legs',
         target: '3 × 12',
         defaultSets: 3,
         defaultReps: '12',
@@ -124,6 +158,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'leg-extension',
         name: 'Розгинання ніг',
+        nameEn: 'Leg Extensions',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -131,6 +167,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'leg-curls',
         name: 'Згинання ніг',
+        nameEn: 'Seated Leg Curls',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -138,6 +176,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'incline-chest-press',
         name: 'Жим на верх грудей',
+        nameEn: 'Incline Chest Press',
+        muscleGroup: 'chest',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -145,6 +185,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'pec-deck',
         name: 'Зведення рук у тренажері «Метелик»',
+        nameEn: 'Pec Deck Fly',
+        muscleGroup: 'chest',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -152,6 +194,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'seated-cable-row',
         name: 'Горизонтальна тяга сидячи',
+        nameEn: 'Seated Cable Row',
+        muscleGroup: 'back',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -159,6 +203,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'overhead-press-machine',
         name: 'Жим над головою в тренажері',
+        nameEn: 'Overhead Shoulder Press',
+        muscleGroup: 'shoulders',
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
@@ -169,11 +215,15 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
     id: 'D',
     letter: 'D',
     title: 'Тренування D',
+    titleEn: 'Workout D',
     subtitle: 'Задня поверхня ніг, спина, груди, руки',
+    subtitleEn: 'Hamstrings, Back, Chest, Arms',
     exercises: [
       {
         id: 'leg-curls',
         name: 'Згинання ніг у тренажері',
+        nameEn: 'Seated Leg Curls',
+        muscleGroup: 'legs',
         target: '3 × 10–15',
         defaultSets: 3,
         defaultReps: '10-15',
@@ -181,6 +231,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'hip-thrust',
         name: 'Сідничний місток',
+        nameEn: 'Hip Thrust Machine',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -188,6 +240,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'hyperextension',
         name: 'Гіперекстензія',
+        nameEn: 'Hyperextension',
+        muscleGroup: 'back',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -195,6 +249,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'mid-chest-press',
         name: 'Жим на середину грудей',
+        nameEn: 'Chest Press Machine',
+        muscleGroup: 'chest',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -202,6 +258,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'lat-pulldown',
         name: 'Вертикальна тяга до грудей',
+        nameEn: 'Lat Pulldown',
+        muscleGroup: 'back',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -209,6 +267,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'cable-pullover',
         name: 'Пуловер на верхньому блоці',
+        nameEn: 'Straight-Arm Cable Pullover',
+        muscleGroup: 'back',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -216,6 +276,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'rear-delt-flyes',
         name: 'Розведення рук назад у тренажері',
+        nameEn: 'Rear Delt Flyes Machine',
+        muscleGroup: 'shoulders',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -223,6 +285,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'tricep-extension',
         name: 'Розгинання рук на трицепс',
+        nameEn: 'Tricep Cable Pushdown',
+        muscleGroup: 'arms',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -233,11 +297,15 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
     id: 'E',
     letter: 'E',
     title: 'Тренування E',
+    titleEn: 'Workout E',
     subtitle: 'Збалансоване тренування всього тіла',
+    subtitleEn: 'Full Body Balanced Workout',
     exercises: [
       {
         id: 'leg-press',
         name: 'Жим ногами',
+        nameEn: 'Leg Press',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -245,6 +313,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'leg-curls',
         name: 'Згинання ніг',
+        nameEn: 'Seated Leg Curls',
+        muscleGroup: 'legs',
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
@@ -252,6 +322,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'hip-abduction',
         name: 'Розведення ніг у тренажері',
+        nameEn: 'Hip Abduction Machine',
+        muscleGroup: 'legs',
         target: '2 × 15–20',
         defaultSets: 2,
         defaultReps: '15-20',
@@ -259,6 +331,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'hip-adduction',
         name: 'Зведення ніг у тренажері',
+        nameEn: 'Hip Adduction Machine',
+        muscleGroup: 'legs',
         target: '2 × 15–20',
         defaultSets: 2,
         defaultReps: '15-20',
@@ -266,6 +340,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'incline-chest-press',
         name: 'Жим на верх грудей',
+        nameEn: 'Incline Chest Press',
+        muscleGroup: 'chest',
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
@@ -273,6 +349,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'chest-supported-row',
         name: 'Горизонтальна тяга з упором грудьми',
+        nameEn: 'Chest-Supported Row',
+        muscleGroup: 'back',
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
@@ -280,6 +358,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'overhead-press-machine',
         name: 'Жим над головою',
+        nameEn: 'Overhead Shoulder Press',
+        muscleGroup: 'shoulders',
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
@@ -287,6 +367,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'calf-raises',
         name: 'Підйоми на носки стоячи',
+        nameEn: 'Standing Calf Raises',
+        muscleGroup: 'legs',
         target: '3 × 12–20',
         defaultSets: 3,
         defaultReps: '12-20',
@@ -294,6 +376,8 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
       {
         id: 'plank',
         name: 'Планка',
+        nameEn: 'Plank',
+        muscleGroup: 'core',
         target: '2 × 30–60 сек.',
         defaultSets: 2,
         defaultReps: '45 сек',

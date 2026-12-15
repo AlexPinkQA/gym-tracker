@@ -7,13 +7,16 @@ import {
   Flame,
   CheckCircle,
 } from 'lucide-react';
-import { WorkoutDefinition, CompletedWorkout } from '../types';
+import { WorkoutDefinition, CompletedWorkout, Language } from '../types';
 import { ExerciseCard } from './ExerciseCard';
 import { ExerciseSessionHistory, getNextLetter } from '../utils/storage';
+import { t } from '../utils/i18n';
+import { sound } from '../utils/sound';
 
 interface WorkoutActiveViewProps {
   workout: WorkoutDefinition;
   history: CompletedWorkout[];
+  lang: Language;
   getExerciseHistoryFor: (exerciseId: string, exerciseName: string) => ExerciseSessionHistory[];
   onFinishWorkout: (workout: CompletedWorkout) => void;
   onTriggerRestTimer: (seconds: number) => void;
@@ -21,6 +24,7 @@ interface WorkoutActiveViewProps {
 
 export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
   workout,
+  lang,
   getExerciseHistoryFor,
   onFinishWorkout,
   onTriggerRestTimer,
@@ -76,7 +80,9 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
   const formatElapsed = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return `${m}хв ${s.toString().padStart(2, '0')}с`;
+    const minSuffix = t('min', lang);
+    const secSuffix = t('seconds', lang);
+    return `${m}${minSuffix} ${s.toString().padStart(2, '0')}${secSuffix}`;
   };
 
   const handleUpdateSet = (
@@ -106,7 +112,8 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
 
   const handleAddSet = (exerciseId: string) => {
     setExerciseData((prev) => {
-      const currentEx = prev[exerciseId] || { sets: [], notes: '' };
+      const currentEx = prev[exerciseId];
+      if (!currentEx) return prev;
       const lastSet = currentEx.sets[currentEx.sets.length - 1];
       const newSet = {
         weight: lastSet ? lastSet.weight : '',
@@ -125,7 +132,8 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
 
   const handleRemoveSet = (exerciseId: string, setIndex: number) => {
     setExerciseData((prev) => {
-      const currentEx = prev[exerciseId] || { sets: [], notes: '' };
+      const currentEx = prev[exerciseId];
+      if (!currentEx || currentEx.sets.length <= 1) return prev;
       const newSets = currentEx.sets.filter((_, idx) => idx !== setIndex);
       return {
         ...prev,
@@ -138,25 +146,58 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
   };
 
   const handleUpdateNotes = (exerciseId: string, notes: string) => {
-    setExerciseData((prev) => ({
-      ...prev,
-      [exerciseId]: {
-        ...(prev[exerciseId] || { sets: [] }),
-        notes,
-      },
-    }));
+    setExerciseData((prev) => {
+      const currentEx = prev[exerciseId] || { sets: [], notes: '' };
+      return {
+        ...prev,
+        [exerciseId]: {
+          ...currentEx,
+          notes,
+        },
+      };
+    });
   };
 
-  // Metrics calculations
-  let totalSets = 0;
-  let completedSetsCount = 0;
+  // Complete exercise action button
+  const handleCompleteExercise = (exerciseId: string) => {
+    setExerciseData((prev) => {
+      const currentEx = prev[exerciseId];
+      if (!currentEx) return prev;
+
+      const allCompleted = currentEx.sets.every((s) => s.completed);
+      const nextState = !allCompleted;
+
+      const newSets = currentEx.sets.map((s) => ({
+        ...s,
+        completed: nextState,
+        // If weight or reps are empty, fill sensible defaults
+        weight: s.weight === '' ? 0 : s.weight,
+        reps: s.reps === '' ? 10 : s.reps,
+      }));
+
+      return {
+        ...prev,
+        [exerciseId]: {
+          ...currentEx,
+          sets: newSets,
+        },
+      };
+    });
+
+    sound.playCheck();
+    onTriggerRestTimer(90);
+  };
+
+  // Calculate live volume and sets completed
   let currentVolumeKg = 0;
+  let completedSetsCount = 0;
+  let totalSets = 0;
 
   workout.exercises.forEach((ex) => {
     const data = exerciseData[ex.id];
-    if (data && data.sets) {
-      totalSets += data.sets.length;
+    if (data) {
       data.sets.forEach((s) => {
+        totalSets += 1;
         if (s.completed) {
           completedSetsCount += 1;
           const w = Number(s.weight) || 0;
@@ -164,18 +205,17 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
           currentVolumeKg += w * r;
         }
       });
+    } else {
+      totalSets += ex.defaultSets;
     }
   });
 
   const progressPercent = totalSets > 0 ? Math.round((completedSetsCount / totalSets) * 100) : 0;
 
-  // Finish Workout Action (Quiet, no confetti, no fanfare)
   const handleFinish = () => {
-    if (completedSetsCount === 0) {
-      const confirmed = window.confirm(
-        'Жоден підхід не позначено як виконаний. Все одно зберегти та завершити це тренування?'
-      );
-      if (!confirmed) return;
+    const confirmMsg = t('finishWorkoutConfirm', lang);
+    if (!window.confirm(confirmMsg)) {
+      return;
     }
 
     const completedExercises = workout.exercises.map((ex) => {
@@ -188,15 +228,15 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
           setNumber: idx + 1,
           weight: Number(s.weight) || 0,
           reps: Number(s.reps) || 0,
-          completed: Boolean(s.completed),
+          completed: s.completed,
         })),
       };
     });
 
     const completedWorkout: CompletedWorkout = {
-      id: `workout-${Date.now()}`,
+      id: 'workout-' + Date.now(),
       workoutLetter: workout.letter,
-      workoutTitle: `${workout.title} — ${workout.subtitle}`,
+      workoutTitle: workout.title,
       date: new Date().toISOString(),
       durationMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
       notes: workoutNotes,
@@ -209,7 +249,8 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
   };
 
   const handleResetCurrent = () => {
-    if (window.confirm('Скинути введені значення для цього тренування?')) {
+    const msg = lang === 'en' ? 'Reset entered values for this workout?' : 'Скинути введені значення для цього тренування?';
+    if (window.confirm(msg)) {
       setExerciseData({});
       setElapsedSeconds(0);
       setWorkoutNotes('');
@@ -217,6 +258,8 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
   };
 
   const nextLetter = getNextLetter(workout.letter);
+  const workoutTitle = lang === 'en' && workout.titleEn ? workout.titleEn : workout.title;
+  const workoutSubtitle = lang === 'en' && workout.subtitleEn ? workout.subtitleEn : workout.subtitle;
 
   return (
     <div className="space-y-6">
@@ -227,14 +270,14 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-black text-emerald-400 border border-emerald-500/30">
-                  {workout.title}
+                  {workoutTitle}
                 </span>
                 <span className="flex items-center gap-1 text-xs text-slate-400">
                   <Clock className="h-3.5 w-3.5 text-slate-400" /> {formatElapsed(elapsedSeconds)}
                 </span>
               </div>
               <h2 className="mt-1 text-xl sm:text-2xl font-black text-white tracking-tight">
-                {workout.subtitle}
+                {workoutSubtitle}
               </h2>
             </div>
 
@@ -243,16 +286,20 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
               <div className="flex items-center gap-2 rounded-2xl bg-slate-850 px-3.5 py-2 border border-slate-800">
                 <Dumbbell className="h-4 w-4 text-emerald-400" />
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Обʼєм</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">
+                    {lang === 'en' ? 'Volume' : 'Обʼєм'}
+                  </div>
                   <div className="font-mono text-sm font-black text-white">
-                    {currentVolumeKg.toLocaleString()} кг
+                    {currentVolumeKg.toLocaleString()} {t('kg', lang)}
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 rounded-2xl bg-slate-850 px-3.5 py-2 border border-slate-800">
                 <Flame className="h-4 w-4 text-amber-400" />
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Підходи</div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400">
+                    {lang === 'en' ? 'Sets' : 'Підходи'}
+                  </div>
                   <div className="font-mono text-sm font-black text-white">
                     {completedSetsCount} / {totalSets}
                   </div>
@@ -264,7 +311,9 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
           {/* Progress bar */}
           <div className="mt-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-400">Прогрес</span>
+              <span className="font-semibold text-slate-400">
+                {lang === 'en' ? 'Progress' : 'Прогрес'}
+              </span>
               <span className="font-mono font-bold text-emerald-400">{progressPercent}%</span>
             </div>
             <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
@@ -303,10 +352,12 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
               historySessions={exHistory}
               sets={currentData.sets}
               notes={currentData.notes}
+              lang={lang}
               onUpdateSet={(sIdx, field, val) => handleUpdateSet(exercise.id, sIdx, field, val)}
               onAddSet={() => handleAddSet(exercise.id)}
               onRemoveSet={(sIdx) => handleRemoveSet(exercise.id, sIdx)}
               onUpdateNotes={(n) => handleUpdateNotes(exercise.id, n)}
+              onCompleteExercise={() => handleCompleteExercise(exercise.id)}
               onSetCompleted={onTriggerRestTimer}
             />
           );
@@ -316,13 +367,13 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
       {/* Workout Notes */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-          Нотатки тренування
+          {lang === 'en' ? 'Workout Notes' : 'Нотатки тренування'}
         </label>
         <textarea
           rows={2}
           value={workoutNotes}
           onChange={(e) => setWorkoutNotes(e.target.value)}
-          placeholder="Загальні нотатки..."
+          placeholder={lang === 'en' ? 'General workout comments...' : 'Загальні нотатки...'}
           className="w-full rounded-xl bg-slate-950 p-3 text-sm text-slate-200 border border-slate-800 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
         />
       </div>
@@ -334,18 +385,22 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
             type="button"
             onClick={handleResetCurrent}
             className="flex items-center justify-center gap-1.5 rounded-2xl bg-slate-800 hover:bg-slate-750 px-4 py-3 text-xs font-semibold text-slate-400 hover:text-white transition active:scale-95"
-            title="Очистити поля"
+            title="Reset"
           >
             <RotateCcw className="h-4 w-4" />
-            <span className="hidden sm:inline">Очистити</span>
+            <span className="hidden sm:inline">{lang === 'en' ? 'Reset' : 'Очистити'}</span>
           </button>
 
           <div className="text-xs text-slate-400">
             <div>
-              Виконано: <strong className="text-white">{completedSetsCount} з {totalSets}</strong>
+              {lang === 'en' ? 'Completed: ' : 'Виконано: '}
+              <strong className="text-white">
+                {completedSetsCount} / {totalSets}
+              </strong>
             </div>
             <div className="text-emerald-400">
-              Наступне: Тренування {nextLetter}
+              {t('nextIsDay', lang)} {lang === 'en' ? 'Day ' : 'Тренування '}
+              {nextLetter}
             </div>
           </div>
         </div>
@@ -356,7 +411,9 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
           className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 px-6 py-3.5 text-base font-black text-slate-950 shadow-lg shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer"
         >
           <CheckCircle className="h-5 w-5" />
-          <span>Завершити тренування {workout.letter}</span>
+          <span>
+            {t('finishWorkout', lang)} {workout.letter}
+          </span>
           <ChevronRight className="h-5 w-5 stroke-[3]" />
         </button>
       </div>

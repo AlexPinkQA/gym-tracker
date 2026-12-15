@@ -1,6 +1,8 @@
 import React, { useRef } from 'react';
 import { X, Download, Upload, Trash2, Database, Sparkles } from 'lucide-react';
 import { exportDataAsJSON, importDataFromJSON } from '../utils/storage';
+import { Language } from '../types';
+import { t } from '../utils/i18n';
 
 interface BackupModalProps {
   isOpen: boolean;
@@ -8,6 +10,7 @@ interface BackupModalProps {
   onDataReload: () => void;
   onLoadSampleData: () => void;
   onClearAll: () => void;
+  lang?: Language;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -16,6 +19,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onDataReload,
   onLoadSampleData,
   onClearAll,
+  lang = 'uk',
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -33,11 +37,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       const success = await importDataFromJSON(file);
       if (success) {
         onDataReload();
-        alert('Дані успішно імпортовано!');
+        alert(lang === 'uk' ? 'Дані успішно імпортовано!' : 'Data successfully imported!');
         onClose();
       }
     } catch {
-      alert('Помилка під час імпорту файлу');
+      alert(lang === 'uk' ? 'Помилка під час імпорту файлу' : 'Error importing file');
     }
   };
 
@@ -53,7 +57,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-2.5">
             <Database className="h-6 w-6 text-emerald-400" />
-            <h3 className="text-lg font-bold">Керування даними</h3>
+            <h3 className="text-lg font-bold">{t('dataManagement', lang)}</h3>
           </div>
           <button
             onClick={onClose}
@@ -64,7 +68,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         <p className="text-xs text-slate-400 leading-relaxed">
-          Усі ваші тренування зберігаються локально в браузері на цьому пристрої. Рекомендується регулярно експортувати резервну копію, щоб не втратити історію при очищенні кешу.
+          {t('backupNotice', lang)}
         </p>
 
         <div className="space-y-3">
@@ -78,8 +82,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <Download className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-bold text-white">Експортувати резервну копію</div>
-                <div className="text-xs text-slate-400">Завантажити історію у файлі .json</div>
+                <div className="text-sm font-bold text-white">{t('exportBackup', lang)}</div>
+                <div className="text-xs text-slate-400">{t('exportDesc', lang)}</div>
               </div>
             </div>
           </button>
@@ -101,8 +105,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <Upload className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-bold text-white">Імпортувати дані з файлу</div>
-                <div className="text-xs text-slate-400">Відновити з файлу .json</div>
+                <div className="text-sm font-bold text-white">{t('importBackup', lang)}</div>
+                <div className="text-xs text-slate-400">{t('importDesc', lang)}</div>
               </div>
             </div>
           </button>
@@ -120,8 +124,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-bold text-white">Завантажити 3 демо-дні</div>
-                <div className="text-xs text-slate-400">Для тестування відображення історії</div>
+                <div className="text-sm font-bold text-white">{t('loadDemoData', lang)}</div>
+                <div className="text-xs text-slate-400">{t('loadDemoDesc', lang)}</div>
               </div>
             </div>
           </button>
@@ -129,7 +133,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           {/* Clear all */}
           <button
             onClick={() => {
-              if (window.confirm('Ви впевнені? Це видалить ВСЮ збережену історію тренувань!')) {
+              if (window.confirm(t('clearAllConfirm', lang))) {
                 onClearAll();
                 onClose();
               }
@@ -141,8 +145,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <Trash2 className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-bold text-red-300">Очистити всю історію</div>
-                <div className="text-xs text-red-400/80">Видалити всі дані з пам'яті браузера</div>
+                <div className="text-sm font-bold text-red-300">{t('clearAllData', lang)}</div>
+                <div className="text-xs text-red-400/80">{t('clearAllDesc', lang)}</div>
               </div>
             </div>
           </button>

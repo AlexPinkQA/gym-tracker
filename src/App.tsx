@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { WORKOUT_PROGRAM } from './data/workoutProgram';
-import { CompletedWorkout, BodyMeasurement, ActiveTab } from './types';
+import { CompletedWorkout, BodyMeasurement, ActiveTab, Language } from './types';
 import {
   loadHistory,
   saveHistory,
@@ -13,6 +13,7 @@ import {
   saveBodyMeasurements,
   generateSampleMeasurements,
 } from './utils/storage';
+import { loadLanguage, saveLanguage, t } from './utils/i18n';
 import { Navbar } from './components/Navbar';
 import { CycleNav } from './components/CycleNav';
 import { WorkoutActiveView } from './components/WorkoutActiveView';
@@ -23,6 +24,7 @@ import { BackupModal } from './components/BackupModal';
 import { ArrowDown, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
+  const [lang, setLang] = useState<Language>(loadLanguage());
   const [activeTab, setActiveTab] = useState<ActiveTab>('workout');
   const [history, setHistory] = useState<CompletedWorkout[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
@@ -40,6 +42,12 @@ export const App: React.FC = () => {
     const savedMeas = loadBodyMeasurements();
     setMeasurements(savedMeas);
   }, []);
+
+  const handleToggleLang = () => {
+    const nextLang: Language = lang === 'uk' ? 'en' : 'uk';
+    setLang(nextLang);
+    saveLanguage(nextLang);
+  };
 
   // Update current letter and save
   const handleSelectLetter = (letter: string) => {
@@ -70,8 +78,13 @@ export const App: React.FC = () => {
     saveCurrentLetter(nextLetter);
 
     // Simple toast notification
+    const workoutName =
+      lang === 'en' && completed.workoutLetter
+        ? WORKOUT_PROGRAM.find((w) => w.letter === completed.workoutLetter)?.titleEn || completed.workoutTitle
+        : completed.workoutTitle;
+
     setToastMessage(
-      `${completed.workoutTitle} завершено. Запис додано до історії. Наступне: День ${nextLetter}.`
+      `${workoutName} ${t('workoutFinishedToast', lang)} ${t('nextIsDay', lang)} ${nextLetter}.`
     );
     setTimeout(() => {
       setToastMessage(null);
@@ -87,7 +100,7 @@ export const App: React.FC = () => {
   const handleSaveMeasurements = (newMeas: BodyMeasurement[]) => {
     setMeasurements(newMeas);
     saveBodyMeasurements(newMeas);
-    setToastMessage('Заміри оновлено.');
+    setToastMessage(t('measurementsUpdated', lang));
     setTimeout(() => setToastMessage(null), 2500);
   };
 
@@ -101,7 +114,7 @@ export const App: React.FC = () => {
     setMeasurements(sampleMeas);
     saveBodyMeasurements(sampleMeas);
 
-    setToastMessage('Демо-дані завантажено (тренування та заміри тіла).');
+    setToastMessage(t('demoLoadedToast', lang));
     setTimeout(() => setToastMessage(null), 3000);
   };
 
@@ -110,7 +123,7 @@ export const App: React.FC = () => {
     saveHistory([]);
     setMeasurements([]);
     saveBodyMeasurements([]);
-    setToastMessage('Історію та заміри очищено.');
+    setToastMessage(t('dataClearedToast', lang));
     setTimeout(() => setToastMessage(null), 2500);
   };
 
@@ -149,6 +162,8 @@ export const App: React.FC = () => {
         onSelectTab={setActiveTab}
         onOpenBackup={() => setIsBackupOpen(true)}
         onScrollToHistory={scrollToHistory}
+        lang={lang}
+        onToggleLang={handleToggleLang}
       />
 
       <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-8 flex-1">
@@ -161,6 +176,7 @@ export const App: React.FC = () => {
                 currentLetter={currentLetter}
                 onSelectLetter={handleSelectLetter}
                 recentLettersCompleted={recentLettersCompleted}
+                lang={lang}
               />
             </div>
 
@@ -169,6 +185,7 @@ export const App: React.FC = () => {
               key={currentWorkout.id}
               workout={currentWorkout}
               history={history}
+              lang={lang}
               getExerciseHistoryFor={getExerciseHistoryFor}
               onFinishWorkout={handleFinishWorkout}
               onTriggerRestTimer={(secs) => setTimerAutoStart(secs || 90)}
@@ -179,7 +196,7 @@ export const App: React.FC = () => {
               <div className="h-px flex-1 bg-slate-800" />
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                 <ArrowDown className="h-4 w-4 text-emerald-400" />
-                <span>Історія виконаних тренувань</span>
+                <span>{t('historySectionTitle', lang)}</span>
               </div>
               <div className="h-px flex-1 bg-slate-800" />
             </div>
@@ -189,6 +206,7 @@ export const App: React.FC = () => {
               history={history}
               onDeleteWorkout={handleDeleteWorkout}
               onLoadSampleData={handleLoadSampleData}
+              lang={lang}
             />
           </>
         ) : (
@@ -196,6 +214,7 @@ export const App: React.FC = () => {
           <DashboardView
             history={history}
             measurements={measurements}
+            lang={lang}
             onSaveMeasurements={handleSaveMeasurements}
           />
         )}
@@ -205,6 +224,7 @@ export const App: React.FC = () => {
       <RestTimer
         autoStartSeconds={timerAutoStart}
         onTimerClose={() => setTimerAutoStart(null)}
+        lang={lang}
       />
 
       {/* Data Backup Modal */}
@@ -217,6 +237,7 @@ export const App: React.FC = () => {
         }}
         onLoadSampleData={handleLoadSampleData}
         onClearAll={handleClearAll}
+        lang={lang}
       />
 
       {/* Footer */}

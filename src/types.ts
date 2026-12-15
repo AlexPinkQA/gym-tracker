@@ -1,6 +1,12 @@
+export type Language = 'uk' | 'en';
+
+export type MuscleGroup = 'legs' | 'chest' | 'back' | 'shoulders' | 'arms' | 'core';
+
 export interface ExerciseDefinition {
   id: string;
   name: string;
+  nameEn?: string;
+  muscleGroup?: MuscleGroup;
   target: string; // e.g. "3 × 10–12"
   defaultSets: number;
   defaultReps: string;
@@ -11,7 +17,9 @@ export interface WorkoutDefinition {
   id: string; // 'A', 'B', 'C', 'D', 'E'
   letter: string;
   title: string;
+  titleEn?: string;
   subtitle: string;
+  subtitleEn?: string;
   exercises: ExerciseDefinition[];
 }
 
