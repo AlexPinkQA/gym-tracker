@@ -533,39 +533,39 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Section switcher pills: Body, All Exercises, Muscle Groups */}
-        <div className="flex flex-wrap rounded-2xl bg-slate-950 p-1 border border-slate-800">
+        <div className="w-full sm:w-auto grid grid-cols-3 sm:flex rounded-2xl bg-slate-950 p-1 border border-slate-800">
           <button
             onClick={() => setActiveTab('body')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition ${
               activeTab === 'body'
                 ? 'bg-emerald-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Scale className="h-4 w-4" />
-            <span>{t('dashboardTabBody', lang)}</span>
+            <Scale className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="truncate">{lang === 'uk' ? 'Склад тіла' : 'Body'}</span>
           </button>
           <button
             onClick={() => setActiveTab('exercises')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition ${
               activeTab === 'exercises'
                 ? 'bg-emerald-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Dumbbell className="h-4 w-4" />
-            <span>{t('dashboardTabExercises', lang)}</span>
+            <Dumbbell className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="truncate">{lang === 'uk' ? 'Вправи' : 'Exercises'}</span>
           </button>
           <button
             onClick={() => setActiveTab('muscles')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition ${
               activeTab === 'muscles'
                 ? 'bg-emerald-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Layers className="h-4 w-4" />
-            <span>{t('dashboardTabMuscles', lang)}</span>
+            <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="truncate">{lang === 'uk' ? 'Мʼязи' : 'Muscles'}</span>
           </button>
         </div>
       </div>
@@ -1234,7 +1234,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() => setIsAddModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl text-white space-y-6 my-8"
+            className="w-full max-w-lg rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl text-white space-y-4 sm:space-y-6 my-auto max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">

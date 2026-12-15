@@ -90,10 +90,10 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
       }`}
     >
       {/* Exercise Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b border-slate-800/80 bg-slate-900/50 gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 border-b border-slate-800/80 bg-slate-900/50 gap-3">
+        <div className="flex items-start gap-2.5 sm:gap-3">
           <div
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-bold text-sm border ${
+            className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl font-bold text-xs sm:text-sm border mt-0.5 ${
               allCompleted
                 ? 'bg-emerald-500 text-slate-950 border-emerald-400'
                 : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
@@ -103,10 +103,10 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-white tracking-tight">
+              <h3 className="text-sm sm:text-base font-bold text-white tracking-tight leading-snug">
                 {displayName}
               </h3>
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold text-emerald-400 border border-slate-700">
+              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-emerald-400 border border-slate-700 shrink-0">
                 {exercise.target}
               </span>
             </div>
@@ -114,36 +114,36 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         </div>
 
         {/* Complete Exercise Button & Status Counter */}
-        <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/60">
+        <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/60">
           <button
             type="button"
             onClick={onCompleteExercise}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+            className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 flex-1 sm:flex-initial ${
               allCompleted
                 ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
                 : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25'
             }`}
             title={allCompleted ? t('exerciseCompleted', lang) : t('completeExercise', lang)}
           >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>{allCompleted ? t('exerciseCompleted', lang) : t('completeExercise', lang)}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span className="truncate">{allCompleted ? t('exerciseCompleted', lang) : t('completeExercise', lang)}</span>
           </button>
 
-          <div className="text-xs text-slate-400 whitespace-nowrap">
-            <strong className="text-emerald-400">{completedCount}</strong> / {sets.length}
+          <div className="text-xs font-mono text-slate-400 whitespace-nowrap bg-slate-950/60 px-2 py-1 rounded-lg border border-slate-800 shrink-0">
+            <strong className="text-emerald-400">{completedCount}</strong>/{sets.length}
           </div>
         </div>
       </div>
 
       {/* History Section (Last 3 times: ONLY weight and reps) */}
-      <div className="bg-slate-950/70 border-b border-slate-800/80 px-4 py-2.5">
+      <div className="bg-slate-950/70 border-b border-slate-800/80 px-3.5 sm:px-4 py-2 sm:py-2.5">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => setShowHistory(!showHistory)}
             className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-emerald-400 transition"
           >
-            <History className="h-3.5 w-3.5 text-emerald-400" />
+            <History className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
             <span>{t('prevHistoryTitle', lang)}</span>
             {showHistory ? (
               <ChevronUp className="h-3.5 w-3.5 ml-0.5" />
@@ -163,16 +163,16 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               historySessions.map((session, sIdx) => (
                 <div
                   key={sIdx}
-                  className="flex items-center gap-1.5 rounded-lg bg-slate-900/90 p-1.5 text-xs border border-slate-800/60 overflow-x-auto"
+                  className="flex items-center gap-1.5 rounded-lg bg-slate-900/90 p-1.5 text-xs border border-slate-800/60 overflow-x-auto no-scrollbar"
                 >
                   <span className="text-[11px] text-slate-500 font-medium shrink-0 mr-1">
                     #{sIdx + 1}:
                   </span>
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-nowrap">
                     {session.sets.map((s, idx) => (
                       <span
                         key={idx}
-                        className="rounded bg-slate-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 border border-slate-800 whitespace-nowrap"
+                        className="rounded bg-slate-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 border border-slate-800 whitespace-nowrap shrink-0"
                       >
                         {s.weight > 0 ? `${s.weight} ${t('kg', lang)}` : `0 ${t('kg', lang)}`} × {s.reps}
                       </span>
@@ -185,38 +185,38 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         )}
       </div>
 
-      {/* Sets Input Table */}
-      <div className="p-4 space-y-2.5">
+      {/* Sets Input Section */}
+      <div className="p-3 sm:p-4 space-y-2">
         {/* Table header */}
-        <div className="grid grid-cols-12 gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">
-          <div className="col-span-1 text-center">{t('set', lang)}</div>
-          <div className="col-span-6 sm:col-span-6 text-center">{t('weight', lang)}</div>
-          <div className="col-span-3 sm:col-span-4 text-center">{t('reps', lang)}</div>
-          <div className="col-span-2 sm:col-span-1 text-center">✓</div>
+        <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 pb-1">
+          <div className="w-6 text-center shrink-0">{t('set', lang)}</div>
+          <div className="flex-1 text-center">{t('weight', lang)}</div>
+          <div className="flex-1 text-center">{t('reps', lang)}</div>
+          <div className="w-8 text-center shrink-0">✓</div>
         </div>
 
         {/* Set rows */}
-        <div className="space-y-2">
+        <div className="space-y-1.5 sm:space-y-2">
           {sets.map((set, setIdx) => (
             <div
               key={setIdx}
-              className={`grid grid-cols-12 items-center gap-2 rounded-xl p-2 transition-colors ${
+              className={`flex items-center justify-between gap-1 sm:gap-2 rounded-xl p-1.5 sm:p-2 transition-colors ${
                 set.completed
                   ? 'bg-emerald-950/20 border border-emerald-500/30'
                   : 'bg-slate-800/40 border border-slate-800'
               }`}
             >
               {/* Set number */}
-              <div className="col-span-1 text-center font-bold text-sm text-slate-300">
+              <div className="w-6 text-center font-bold text-xs sm:text-sm text-slate-400 shrink-0">
                 {setIdx + 1}
               </div>
 
               {/* Weight Input with tactile -2.5 / +2.5 buttons */}
-              <div className="col-span-6 sm:col-span-6 flex items-center justify-center gap-1">
+              <div className="flex-1 flex items-center justify-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => adjustWeight(setIdx, -2.5)}
-                  className="h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
+                  className="h-8 px-1.5 sm:px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] sm:text-xs flex items-center justify-center active:scale-95 shrink-0"
                   title="-2.5 kg"
                 >
                   -2.5
@@ -230,12 +230,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   onChange={(e) =>
                     onUpdateSet(setIdx, 'weight', e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="w-16 sm:w-20 rounded-lg bg-slate-950 px-2 py-1.5 text-center font-mono text-sm font-bold text-white border border-slate-700 focus:border-emerald-500 focus:outline-none"
+                  className="w-13 sm:w-18 max-w-[62px] sm:max-w-none rounded-lg bg-slate-950 px-1 py-1.5 text-center font-mono text-xs sm:text-sm font-bold text-white border border-slate-700 focus:border-emerald-500 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => adjustWeight(setIdx, 2.5)}
-                  className="h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
+                  className="h-8 px-1.5 sm:px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] sm:text-xs flex items-center justify-center active:scale-95 shrink-0"
                   title="+2.5 kg"
                 >
                   +2.5
@@ -243,11 +243,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               </div>
 
               {/* Reps Input with tactile - / + buttons */}
-              <div className="col-span-3 sm:col-span-4 flex items-center justify-center gap-1">
+              <div className="flex-1 flex items-center justify-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => adjustReps(setIdx, -1)}
-                  className="h-8 w-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
+                  className="h-8 w-6 sm:w-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95 shrink-0"
+                  title="-1"
                 >
                   -
                 </button>
@@ -259,85 +260,80 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   onChange={(e) =>
                     onUpdateSet(setIdx, 'reps', e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="w-11 sm:w-14 rounded-lg bg-slate-950 px-1 py-1.5 text-center font-mono text-sm font-bold text-white border border-slate-700 focus:border-emerald-500 focus:outline-none"
+                  className="w-10 sm:w-14 max-w-[44px] sm:max-w-none rounded-lg bg-slate-950 px-1 py-1.5 text-center font-mono text-xs sm:text-sm font-bold text-white border border-slate-700 focus:border-emerald-500 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => adjustReps(setIdx, 1)}
-                  className="h-8 w-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95"
+                  className="h-8 w-6 sm:w-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center active:scale-95 shrink-0"
+                  title="+1"
                 >
                   +
                 </button>
               </div>
 
               {/* Completed Checkmark Toggle */}
-              <div className="col-span-2 sm:col-span-1 flex items-center justify-center">
+              <div className="w-8 flex items-center justify-center shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleComplete(setIdx, set.completed)}
-                  className={`h-9 w-9 rounded-xl flex items-center justify-center transition-all active:scale-90 ${
+                  className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl flex items-center justify-center transition-all active:scale-90 ${
                     set.completed
                       ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/30'
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
                   }`}
                   title={set.completed ? 'Done' : 'Mark done'}
                 >
-                  <Check className="h-5 w-5 stroke-[3]" />
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
                 </button>
               </div>
+
+              {/* Delete Set button (if more than 1 set) */}
+              {sets.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onRemoveSet(setIdx)}
+                  className="p-1 text-slate-500 hover:text-red-400 transition shrink-0"
+                  title={t('removeSet', lang)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           ))}
         </div>
 
-        {/* Set action buttons */}
-        <div className="flex items-center justify-between pt-1">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onAddSet}
-              className="flex items-center gap-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 border border-slate-700/80 transition active:scale-95"
-            >
-              <Plus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{t('addSet', lang)}</span>
-            </button>
-            {sets.length > 1 && (
-              <button
-                type="button"
-                onClick={() => onRemoveSet(sets.length - 1)}
-                className="rounded-lg bg-slate-800/50 hover:bg-red-950/30 hover:text-red-400 px-2.5 py-1.5 text-xs text-slate-400 transition"
-                title={t('removeSet', lang)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+        {/* Set Action Controls */}
+        <div className="flex items-center justify-between pt-1 gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={onAddSet}
+            className="flex items-center gap-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition active:scale-95 border border-slate-700/60"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{t('addSet', lang)}</span>
+          </button>
 
           <button
             type="button"
             onClick={() => setShowNotes(!showNotes)}
-            className="text-xs text-slate-400 hover:text-slate-200 underline decoration-slate-600 underline-offset-4"
+            className="text-xs text-slate-400 hover:text-slate-300 py-1"
           >
             {showNotes
-              ? lang === 'en'
-                ? 'Hide notes'
-                : 'Приховати нотатку'
-              : notes
-              ? lang === 'en'
-                ? 'Edit notes'
-                : 'Редагувати нотатку'
-              : '+ ' + (lang === 'en' ? 'Notes' : 'Нотатка')}
+              ? (lang === 'en' ? '− Note' : '− Нотатка')
+              : (lang === 'en' ? '+ Note' : '+ Нотатка')}
           </button>
         </div>
 
-        {/* Notes input */}
+        {/* Exercise Notes input */}
         {showNotes && (
-          <div className="pt-2">
-            <input
-              type="text"
+          <div className="pt-1">
+            <textarea
+              rows={2}
+              placeholder={t('notes', lang)}
               value={notes}
               onChange={(e) => onUpdateNotes(e.target.value)}
-              placeholder={t('notes', lang)}
-              className="w-full rounded-xl bg-slate-950 px-3 py-2 text-xs text-slate-200 border border-slate-800 placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl bg-slate-950 p-2.5 text-xs text-slate-200 border border-slate-800 focus:border-emerald-500 focus:outline-none resize-none"
             />
           </div>
         )}

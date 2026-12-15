@@ -166,11 +166,11 @@ export const App: React.FC = () => {
         onToggleLang={handleToggleLang}
       />
 
-      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-8 flex-1">
+      <main className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-8 flex-1">
         {activeTab === 'workout' ? (
           <>
             {/* Cycle Navigation */}
-            <div className="rounded-3xl bg-slate-900/80 p-4 sm:p-5 border border-slate-800 shadow-md">
+            <div className="rounded-2xl sm:rounded-3xl bg-slate-900/80 p-3 sm:p-5 border border-slate-800 shadow-md">
               <CycleNav
                 workouts={WORKOUT_PROGRAM}
                 currentLetter={currentLetter}

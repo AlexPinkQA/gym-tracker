@@ -105,7 +105,7 @@ export const RestTimer: React.FC<RestTimerProps> = ({
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-900/95 border border-slate-750 p-4 shadow-2xl backdrop-blur-md text-white transition-all">
+    <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-slate-900/95 border border-slate-750 p-3 sm:p-4 shadow-2xl backdrop-blur-md text-white transition-all">
       {/* Progress line */}
       <div className="absolute top-0 left-0 right-0 h-1.5 rounded-t-2xl overflow-hidden bg-slate-800">
         <div
@@ -149,16 +149,16 @@ export const RestTimer: React.FC<RestTimerProps> = ({
       </div>
 
       {/* Main Timer Display */}
-      <div className="my-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="my-2 flex items-center justify-between gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             onClick={() => adjustSeconds(-15)}
-            className="h-9 w-9 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 active:scale-95 flex items-center justify-center font-bold text-sm"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 active:scale-95 flex items-center justify-center font-bold text-xs sm:text-sm shrink-0"
           >
             -15
           </button>
           <div
-            className={`font-mono text-4xl font-extrabold tracking-tight ${
+            className={`font-mono text-3xl sm:text-4xl font-extrabold tracking-tight px-0.5 ${
               remaining === 0
                 ? 'text-red-400 animate-bounce'
                 : isRunning
@@ -170,23 +170,23 @@ export const RestTimer: React.FC<RestTimerProps> = ({
           </div>
           <button
             onClick={() => adjustSeconds(15)}
-            className="h-9 w-9 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 active:scale-95 flex items-center justify-center font-bold text-sm"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 active:scale-95 flex items-center justify-center font-bold text-xs sm:text-sm shrink-0"
           >
             +15
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             onClick={reset}
             title={lang === 'uk' ? 'Скинути' : 'Reset'}
-            className="rounded-xl bg-slate-800 p-2.5 text-slate-300 hover:bg-slate-700 hover:text-white transition active:scale-95"
+            className="rounded-xl bg-slate-800 p-2 sm:p-2.5 text-slate-300 hover:bg-slate-700 hover:text-white transition active:scale-95"
           >
-            <RotateCcw className="h-5 w-5" />
+            <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
           <button
             onClick={toggleRun}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2.5 font-bold transition active:scale-95 ${
+            className={`flex items-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition active:scale-95 ${
               isRunning
                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                 : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
@@ -194,11 +194,11 @@ export const RestTimer: React.FC<RestTimerProps> = ({
           >
             {isRunning ? (
               <>
-                <Pause className="h-5 w-5 fill-current" /> {lang === 'uk' ? 'Пауза' : 'Pause'}
+                <Pause className="h-4 w-4 sm:h-5 sm:w-5 fill-current" /> {lang === 'uk' ? 'Пауза' : 'Pause'}
               </>
             ) : (
               <>
-                <Play className="h-5 w-5 fill-current" />{' '}
+                <Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />{' '}
                 {remaining === 0
                   ? (lang === 'uk' ? 'Заново' : 'Restart')
                   : (lang === 'uk' ? 'Старт' : 'Start')}

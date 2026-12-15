@@ -53,7 +53,7 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
   };
 
   return (
-    <div id="workout-history-section" className="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-7 shadow-xl space-y-6">
+    <div id="workout-history-section" className="rounded-2xl sm:rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-7 shadow-xl space-y-5 sm:space-y-6">
       {/* Header and Summary stats */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
         <div>
@@ -99,13 +99,13 @@ export const WorkoutHistoryView: React.FC<WorkoutHistoryViewProps> = ({
             <button
               key={letter}
               onClick={() => setFilterLetter(letter)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+              className={`rounded-lg sm:rounded-xl px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-bold transition active:scale-95 ${
                 filterLetter === letter
                   ? 'bg-emerald-500 text-slate-950'
                   : 'bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              {letter === 'ALL' ? (lang === 'uk' ? 'Усі дні' : 'All days') : (lang === 'uk' ? `День ${letter}` : `Day ${letter}`)}
+              {letter === 'ALL' ? (lang === 'uk' ? 'Всі' : 'All') : <><span className="hidden sm:inline">День </span>{letter}</>}
             </button>
           ))}
         </div>

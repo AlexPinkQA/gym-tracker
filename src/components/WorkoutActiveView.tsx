@@ -282,25 +282,25 @@ export const WorkoutActiveView: React.FC<WorkoutActiveViewProps> = ({
             </div>
 
             {/* Quick stats pill */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 rounded-2xl bg-slate-850 px-3.5 py-2 border border-slate-800">
-                <Dumbbell className="h-4 w-4 text-emerald-400" />
-                <div>
-                  <div className="text-[10px] uppercase font-bold text-slate-400">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+              <div className="flex items-center gap-2 rounded-xl sm:rounded-2xl bg-slate-850 px-2.5 sm:px-3.5 py-1.5 sm:py-2 border border-slate-800">
+                <Dumbbell className="h-4 w-4 text-emerald-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[10px] uppercase font-bold text-slate-400 truncate">
                     {lang === 'en' ? 'Volume' : 'Обʼєм'}
                   </div>
-                  <div className="font-mono text-sm font-black text-white">
+                  <div className="font-mono text-xs sm:text-sm font-black text-white truncate">
                     {currentVolumeKg.toLocaleString()} {t('kg', lang)}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 rounded-2xl bg-slate-850 px-3.5 py-2 border border-slate-800">
-                <Flame className="h-4 w-4 text-amber-400" />
-                <div>
-                  <div className="text-[10px] uppercase font-bold text-slate-400">
+              <div className="flex items-center gap-2 rounded-xl sm:rounded-2xl bg-slate-850 px-2.5 sm:px-3.5 py-1.5 sm:py-2 border border-slate-800">
+                <Flame className="h-4 w-4 text-amber-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[10px] uppercase font-bold text-slate-400 truncate">
                     {lang === 'en' ? 'Sets' : 'Підходи'}
                   </div>
-                  <div className="font-mono text-sm font-black text-white">
+                  <div className="font-mono text-xs sm:text-sm font-black text-white truncate">
                     {completedSetsCount} / {totalSets}
                   </div>
                 </div>
