@@ -13,8 +13,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/A1.jpg',
-        imageAlt: 'Жим ногами в тренажері',
       },
       {
         id: 'leg-curls',
@@ -22,8 +20,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D1.jpg', // or related leg curl
-        imageAlt: 'Згинання ніг у тренажері',
       },
       {
         id: 'incline-chest-press',
@@ -31,8 +27,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 8–12',
         defaultSets: 3,
         defaultReps: '8-12',
-        imageUrl: './images/A2.jpg',
-        imageAlt: 'Жим на верх грудей у тренажері',
       },
       {
         id: 'lat-pulldown',
@@ -40,8 +34,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/A3.jpg',
-        imageAlt: 'Вертикальна тяга до грудей',
       },
       {
         id: 'lateral-raises',
@@ -49,7 +41,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageAlt: 'Розведення рук у сторони (середня дельта)',
       },
       {
         id: 'calf-raises',
@@ -57,8 +48,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 12–20',
         defaultSets: 3,
         defaultReps: '12-20',
-        imageUrl: './images/E3.jpg',
-        imageAlt: 'Підйоми на носки стоячи',
       },
     ],
   },
@@ -74,8 +63,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–15',
         defaultSets: 3,
         defaultReps: '10-15',
-        imageUrl: './images/B1.jpg',
-        imageAlt: 'Сідничний місток у тренажері',
       },
       {
         id: 'leg-extension',
@@ -83,8 +70,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/C1.jpg',
-        imageAlt: 'Розгинання ніг у тренажері',
       },
       {
         id: 'mid-chest-press',
@@ -92,7 +77,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageAlt: 'Жим на середину грудей',
       },
       {
         id: 'chest-supported-row',
@@ -100,8 +84,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/B2.jpg',
-        imageAlt: 'Горизонтальна тяга з упором грудьми',
       },
       {
         id: 'rear-delt-flyes',
@@ -109,8 +91,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 12–15',
         defaultSets: 3,
         defaultReps: '12-15',
-        imageUrl: './images/B3.jpg',
-        imageAlt: 'Розведення рук назад (задня дельта)',
       },
       {
         id: 'bicep-curls-db',
@@ -118,7 +98,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
-        imageAlt: 'Згинання рук з гантелями на біцепс',
       },
       {
         id: 'tricep-extension',
@@ -126,8 +105,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D2.jpg',
-        imageAlt: 'Розгинання рук на трицепс',
       },
     ],
   },
@@ -143,8 +120,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 12',
         defaultSets: 3,
         defaultReps: '12',
-        imageUrl: './images/A1.jpg',
-        imageAlt: 'Жим ногами в тренажері',
       },
       {
         id: 'leg-extension',
@@ -152,8 +127,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/C1.jpg',
-        imageAlt: 'Розгинання ніг сидячи',
       },
       {
         id: 'leg-curls',
@@ -161,8 +134,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D1.jpg',
-        imageAlt: 'Згинання ніг',
       },
       {
         id: 'incline-chest-press',
@@ -170,8 +141,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/A2.jpg',
-        imageAlt: 'Жим на верх грудей',
       },
       {
         id: 'pec-deck',
@@ -179,8 +148,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/C2.jpg',
-        imageAlt: 'Зведення рук у тренажері Метелик',
       },
       {
         id: 'seated-cable-row',
@@ -188,8 +155,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/C3.jpg',
-        imageAlt: 'Горизонтальна тяга сидячи',
       },
       {
         id: 'overhead-press-machine',
@@ -197,7 +162,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
-        imageAlt: 'Жим над головою в тренажері на плечі',
       },
     ],
   },
@@ -213,8 +177,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–15',
         defaultSets: 3,
         defaultReps: '10-15',
-        imageUrl: './images/D1.jpg',
-        imageAlt: 'Згинання ніг у тренажері',
       },
       {
         id: 'hip-thrust',
@@ -222,8 +184,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/B1.jpg',
-        imageAlt: 'Сідничний місток',
       },
       {
         id: 'hyperextension',
@@ -231,8 +191,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D1.jpg',
-        imageAlt: 'Гіперекстензія для розгиначів спини та сідниць',
       },
       {
         id: 'mid-chest-press',
@@ -240,7 +198,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageAlt: 'Жим на середину грудей',
       },
       {
         id: 'lat-pulldown',
@@ -248,8 +205,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/D3.jpg',
-        imageAlt: 'Вертикальна тяга до грудей широким хватом',
       },
       {
         id: 'cable-pullover',
@@ -257,7 +212,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageAlt: 'Пуловер на верхньому блоці на найширші',
       },
       {
         id: 'rear-delt-flyes',
@@ -265,8 +219,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/B3.jpg',
-        imageAlt: 'Розведення рук назад у тренажері',
       },
       {
         id: 'tricep-extension',
@@ -274,8 +226,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D2.jpg',
-        imageAlt: 'Розгинання рук на блоці на трицепс',
       },
     ],
   },
@@ -291,8 +241,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/A1.jpg',
-        imageAlt: 'Жим ногами',
       },
       {
         id: 'leg-curls',
@@ -300,8 +248,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 12–15',
         defaultSets: 2,
         defaultReps: '12-15',
-        imageUrl: './images/D1.jpg',
-        imageAlt: 'Згинання ніг',
       },
       {
         id: 'hip-abduction',
@@ -309,8 +255,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 15–20',
         defaultSets: 2,
         defaultReps: '15-20',
-        imageUrl: './images/E1.jpg',
-        imageAlt: 'Розведення ніг у тренажері',
       },
       {
         id: 'hip-adduction',
@@ -318,8 +262,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 15–20',
         defaultSets: 2,
         defaultReps: '15-20',
-        imageUrl: './images/E2.jpg',
-        imageAlt: 'Зведення ніг у тренажері',
       },
       {
         id: 'incline-chest-press',
@@ -327,8 +269,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
-        imageUrl: './images/A2.jpg',
-        imageAlt: 'Жим на верх грудей',
       },
       {
         id: 'chest-supported-row',
@@ -336,8 +276,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 10–12',
         defaultSets: 3,
         defaultReps: '10-12',
-        imageUrl: './images/B2.jpg',
-        imageAlt: 'Горизонтальна тяга з упором грудьми',
       },
       {
         id: 'overhead-press-machine',
@@ -345,7 +283,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 10–12',
         defaultSets: 2,
         defaultReps: '10-12',
-        imageAlt: 'Жим над головою',
       },
       {
         id: 'calf-raises',
@@ -353,8 +290,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '3 × 12–20',
         defaultSets: 3,
         defaultReps: '12-20',
-        imageUrl: './images/E3.jpg',
-        imageAlt: 'Підйоми на носки стоячи',
       },
       {
         id: 'plank',
@@ -362,7 +297,6 @@ export const WORKOUT_PROGRAM: WorkoutDefinition[] = [
         target: '2 × 30–60 сек.',
         defaultSets: 2,
         defaultReps: '45 сек',
-        imageAlt: 'Планка статична',
       },
     ],
   },

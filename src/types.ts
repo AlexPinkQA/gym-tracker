@@ -4,8 +4,6 @@ export interface ExerciseDefinition {
   target: string; // e.g. "3 × 10–12"
   defaultSets: number;
   defaultReps: string;
-  imageUrl?: string;
-  imageAlt?: string;
   notesPlaceholder?: string;
 }
 
