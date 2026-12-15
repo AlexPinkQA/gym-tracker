@@ -1,0 +1,210 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { WORKOUT_PROGRAM } from './data/workoutProgram';
+import { CompletedWorkout } from './types';
+import {
+  loadHistory,
+  saveHistory,
+  loadCurrentLetter,
+  saveCurrentLetter,
+  getNextLetter,
+  getExerciseHistory,
+  generateSampleHistory,
+} from './utils/storage';
+import { Navbar } from './components/Navbar';
+import { CycleNav } from './components/CycleNav';
+import { WorkoutActiveView } from './components/WorkoutActiveView';
+import { WorkoutHistoryView } from './components/WorkoutHistoryView';
+import { RestTimer } from './components/RestTimer';
+import { ImageModal } from './components/ImageModal';
+import { BackupModal } from './components/BackupModal';
+import { ArrowDown, CheckCircle2 } from 'lucide-react';
+
+export const App: React.FC = () => {
+  const [history, setHistory] = useState<CompletedWorkout[]>([]);
+  const [currentLetter, setCurrentLetter] = useState<string>('A');
+  const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [imageModal, setImageModal] = useState<{
+    isOpen: boolean;
+    url: string;
+    title: string;
+  }>({ isOpen: false, url: '', title: '' });
+  const [timerAutoStart, setTimerAutoStart] = useState<number | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Initialize data from localStorage on mount
+  useEffect(() => {
+    const savedHistory = loadHistory();
+    setHistory(savedHistory);
+    const savedLetter = loadCurrentLetter();
+    setCurrentLetter(savedLetter);
+  }, []);
+
+  // Update current letter and save
+  const handleSelectLetter = (letter: string) => {
+    setCurrentLetter(letter);
+    saveCurrentLetter(letter);
+  };
+
+  // Get active workout definition
+  const currentWorkout =
+    WORKOUT_PROGRAM.find((w) => w.letter === currentLetter) || WORKOUT_PROGRAM[0];
+
+  // History lookup for any exercise
+  const getExerciseHistoryFor = useCallback(
+    (exerciseId: string, exerciseName: string) => {
+      return getExerciseHistory(history, exerciseId, exerciseName, 3);
+    },
+    [history]
+  );
+
+  // Finish Workout Handler
+  const handleFinishWorkout = (completed: CompletedWorkout) => {
+    const nextHistory = [completed, ...history];
+    setHistory(nextHistory);
+    saveHistory(nextHistory);
+
+    const nextLetter = getNextLetter(completed.workoutLetter);
+    setCurrentLetter(nextLetter);
+    saveCurrentLetter(nextLetter);
+
+    // Show celebratory toast
+    setToastMessage(
+      `🎉 ${completed.workoutTitle} завершено! Запис збережено в історії нижче. Наступне за планом: День ${nextLetter}.`
+    );
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 6000);
+  };
+
+  const handleDeleteWorkout = (id: string) => {
+    const nextHistory = history.filter((w) => w.id !== id);
+    setHistory(nextHistory);
+    saveHistory(nextHistory);
+  };
+
+  const handleLoadSampleData = () => {
+    const sample = generateSampleHistory();
+    const nextHistory = [...sample, ...history];
+    setHistory(nextHistory);
+    saveHistory(nextHistory);
+    setToastMessage('✅ Демо-дані завантажено! Тепер у вправах відображається попередня історія.');
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const handleClearAll = () => {
+    setHistory([]);
+    saveHistory([]);
+    setToastMessage('Історію очищено.');
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const scrollToHistory = () => {
+    const el = document.getElementById('workout-history-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  // Letters completed in the recent 5 workouts
+  const recentLettersCompleted = history.slice(0, 5).map((w) => w.workoutLetter);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-emerald-500 selection:text-slate-950 pb-28">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-lg rounded-2xl bg-emerald-500 p-4 text-slate-950 shadow-2xl transition-all animate-bounce">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-6 w-6 shrink-0" />
+            <p className="text-sm font-bold leading-snug">{toastMessage}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation Header */}
+      <Navbar
+        currentLetter={currentLetter}
+        historyCount={history.length}
+        onOpenBackup={() => setIsBackupOpen(true)}
+        onScrollToHistory={scrollToHistory}
+      />
+
+      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-8 flex-1">
+        {/* Cycle Navigation */}
+        <div className="rounded-3xl bg-slate-900/80 p-4 sm:p-5 border border-slate-800 shadow-xl">
+          <CycleNav
+            workouts={WORKOUT_PROGRAM}
+            currentLetter={currentLetter}
+            onSelectLetter={handleSelectLetter}
+            recentLettersCompleted={recentLettersCompleted}
+          />
+        </div>
+
+        {/* Active Workout Tracker */}
+        <WorkoutActiveView
+          key={currentWorkout.id}
+          workout={currentWorkout}
+          history={history}
+          getExerciseHistoryFor={getExerciseHistoryFor}
+          onFinishWorkout={handleFinishWorkout}
+          onOpenImage={(url, title) => setImageModal({ isOpen: true, url, title })}
+          onTriggerRestTimer={(secs) => setTimerAutoStart(secs || 90)}
+        />
+
+        {/* Separator / Transition to History */}
+        <div className="flex items-center justify-center gap-3 py-2 text-slate-600">
+          <div className="h-px flex-1 bg-slate-800" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <ArrowDown className="h-4 w-4 animate-bounce text-emerald-400" />
+            <span>Історія виконаних тренувань</span>
+          </div>
+          <div className="h-px flex-1 bg-slate-800" />
+        </div>
+
+        {/* Completed Workouts History List (moves to bottom) */}
+        <WorkoutHistoryView
+          history={history}
+          onDeleteWorkout={handleDeleteWorkout}
+          onLoadSampleData={handleLoadSampleData}
+        />
+      </main>
+
+      {/* Rest Timer Floating Component */}
+      <RestTimer
+        autoStartSeconds={timerAutoStart}
+        onTimerClose={() => setTimerAutoStart(null)}
+      />
+
+      {/* Lightbox / Image Preview Modal */}
+      <ImageModal
+        isOpen={imageModal.isOpen}
+        onClose={() => setImageModal({ isOpen: false, url: '', title: '' })}
+        imageUrl={imageModal.url}
+        title={imageModal.title}
+        subtitle="Демонстрація тренажера та техніки"
+      />
+
+      {/* Data Backup Modal */}
+      <BackupModal
+        isOpen={isBackupOpen}
+        onClose={() => setIsBackupOpen(false)}
+        onDataReload={() => setHistory(loadHistory())}
+        onLoadSampleData={handleLoadSampleData}
+        onClearAll={handleClearAll}
+      />
+
+      {/* Footer */}
+      <footer className="mt-auto border-t border-slate-900 py-6 text-center text-xs text-slate-600">
+        <p>
+          Gym Tracker A–E • Розроблено для{' '}
+          <a
+            href="https://alexpinkqa.github.io"
+            className="text-slate-400 hover:text-emerald-400 underline underline-offset-2"
+          >
+            alexpinkqa.github.io
+          </a>
+        </p>
+      </footer>
+    </div>
+  );
+};
+export default App;
