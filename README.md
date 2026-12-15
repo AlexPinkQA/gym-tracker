@@ -2,8 +2,8 @@
 
 Веб-додаток для трекінгу тренувань у залі за 5-денною циклічною програмою **A–E** з аналітичним дашбордом прогресу, замірами тіла та складом тканин.
 
-🌐 **Пряме посилання на додаток:** [https://alexpinkqa.github.io/gym-tracker/](https://alexpinkqa.github.io/gym-tracker/)  
-*(також підтримується [https://alexpinkqa.github.io/gym tracker/](https://alexpinkqa.github.io/gym%20tracker/) та автоматичне перенаправлення з головної)*
+🌐 **Посилання на додаток:** [https://alexpinkqa.github.io/gym-tracker/](https://alexpinkqa.github.io/gym-tracker/)  
+*(Репозиторій: [https://github.com/AlexPinkQA/gym-tracker](https://github.com/AlexPinkQA/gym-tracker))*
 
 ---
 
