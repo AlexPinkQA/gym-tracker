@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite index.dev.html",
+    "build": "vite build && cp dist/index.dev.html index.html && cp -r dist/assets . && cp -r dist/images .",
     "preview": "vite preview"
   },
   "dependencies": {
