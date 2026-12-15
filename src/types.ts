@@ -55,3 +55,21 @@ export interface ActiveWorkoutState {
     };
   };
 }
+
+export interface BodyMeasurement {
+  id: string;
+  date: string; // ISO string or YYYY-MM-DD
+  weightKg: number;
+  bodyFatPercent?: number;
+  musclePercent?: number;
+  waistCm?: number; // талія
+  chestCm?: number; // груди
+  hipsCm?: number; // стегна / сідниці
+  bicepCm?: number; // біцепс
+  thighCm?: number; // стегно (нога)
+  calvesCm?: number; // литки
+  shouldersCm?: number; // плечі
+  notes?: string;
+}
+
+export type ActiveTab = 'workout' | 'dashboard';

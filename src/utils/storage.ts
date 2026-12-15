@@ -1,10 +1,11 @@
-import { CompletedWorkout, ActiveWorkoutState } from '../types';
+import { CompletedWorkout, ActiveWorkoutState, BodyMeasurement } from '../types';
 
 const STORAGE_KEYS = {
   HISTORY: 'gym_tracker_history_v1',
   ACTIVE_DRAFT: 'gym_tracker_active_draft_v1',
   CURRENT_LETTER: 'gym_tracker_current_letter_v1',
   TIMER_DEFAULT: 'gym_tracker_timer_default_v1',
+  BODY_MEASUREMENTS: 'gym_tracker_body_measurements_v1',
 };
 
 export function loadHistory(): CompletedWorkout[] {
@@ -188,12 +189,41 @@ export function formatDateTime(isoString: string): string {
   }
 }
 
+// Body Measurements Storage
+export function loadBodyMeasurements(): BodyMeasurement[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.BODY_MEASUREMENTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      // Sort descending by date (newest first)
+      return parsed.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }
+    return [];
+  } catch (e) {
+    console.error('Failed to load body measurements', e);
+    return [];
+  }
+}
+
+export function saveBodyMeasurements(measurements: BodyMeasurement[]): void {
+  try {
+    const sorted = [...measurements].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    localStorage.setItem(STORAGE_KEYS.BODY_MEASUREMENTS, JSON.stringify(sorted));
+  } catch (e) {
+    console.error('Failed to save body measurements', e);
+  }
+}
+
 // Export data to JSON file
 export function exportDataAsJSON(): void {
   const data = {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     history: loadHistory(),
+    bodyMeasurements: loadBodyMeasurements(),
     currentLetter: loadCurrentLetter(),
     activeDraft: loadActiveDraft(),
   };
@@ -219,6 +249,9 @@ export function importDataFromJSON(file: File): Promise<boolean> {
         const parsed = JSON.parse(text);
         if (parsed && Array.isArray(parsed.history)) {
           saveHistory(parsed.history);
+          if (Array.isArray(parsed.bodyMeasurements)) {
+            saveBodyMeasurements(parsed.bodyMeasurements);
+          }
           if (parsed.currentLetter) {
             saveCurrentLetter(parsed.currentLetter);
           }
@@ -238,6 +271,62 @@ export function importDataFromJSON(file: File): Promise<boolean> {
     reader.onerror = () => reject(new Error('Помилка завантаження файлу'));
     reader.readAsText(file);
   });
+}
+
+export function generateSampleMeasurements(): BodyMeasurement[] {
+  const now = new Date();
+  const daysAgo = (d: number) => {
+    const dt = new Date(now.getTime() - d * 24 * 60 * 60 * 1000);
+    return dt.toISOString().slice(0, 10);
+  };
+
+  return [
+    {
+      id: 'meas-1',
+      date: daysAgo(0),
+      weightKg: 80.2,
+      bodyFatPercent: 15.8,
+      musclePercent: 43.1,
+      waistCm: 81.0,
+      chestCm: 104.5,
+      hipsCm: 97.0,
+      bicepCm: 38.0,
+      thighCm: 58.5,
+      calvesCm: 38.5,
+      shouldersCm: 122.0,
+      notes: 'Поточний стан, відчувається приріст сили та рельєф',
+    },
+    {
+      id: 'meas-2',
+      date: daysAgo(14),
+      weightKg: 81.0,
+      bodyFatPercent: 16.5,
+      musclePercent: 42.4,
+      waistCm: 82.5,
+      chestCm: 103.5,
+      hipsCm: 97.5,
+      bicepCm: 37.5,
+      thighCm: 58.0,
+      calvesCm: 38.2,
+      shouldersCm: 121.0,
+      notes: 'Середина другого циклу тренувань',
+    },
+    {
+      id: 'meas-3',
+      date: daysAgo(28),
+      weightKg: 81.8,
+      bodyFatPercent: 17.3,
+      musclePercent: 41.8,
+      waistCm: 83.5,
+      chestCm: 102.5,
+      hipsCm: 98.0,
+      bicepCm: 37.0,
+      thighCm: 57.5,
+      calvesCm: 38.0,
+      shouldersCm: 120.0,
+      notes: 'Початок програми A-E, стартові виміри',
+    },
+  ];
 }
 
 // Generate demo history if user wants to populate initial 3 training days

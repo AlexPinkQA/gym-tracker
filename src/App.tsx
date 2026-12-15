@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { WORKOUT_PROGRAM } from './data/workoutProgram';
-import { CompletedWorkout } from './types';
+import { CompletedWorkout, BodyMeasurement, ActiveTab } from './types';
 import {
   loadHistory,
   saveHistory,
@@ -9,17 +9,23 @@ import {
   getNextLetter,
   getExerciseHistory,
   generateSampleHistory,
+  loadBodyMeasurements,
+  saveBodyMeasurements,
+  generateSampleMeasurements,
 } from './utils/storage';
 import { Navbar } from './components/Navbar';
 import { CycleNav } from './components/CycleNav';
 import { WorkoutActiveView } from './components/WorkoutActiveView';
 import { WorkoutHistoryView } from './components/WorkoutHistoryView';
+import { DashboardView } from './components/DashboardView';
 import { RestTimer } from './components/RestTimer';
 import { BackupModal } from './components/BackupModal';
 import { ArrowDown, CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('workout');
   const [history, setHistory] = useState<CompletedWorkout[]>([]);
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
   const [currentLetter, setCurrentLetter] = useState<string>('A');
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [timerAutoStart, setTimerAutoStart] = useState<number | null>(null);
@@ -31,6 +37,8 @@ export const App: React.FC = () => {
     setHistory(savedHistory);
     const savedLetter = loadCurrentLetter();
     setCurrentLetter(savedLetter);
+    const savedMeas = loadBodyMeasurements();
+    setMeasurements(savedMeas);
   }, []);
 
   // Update current letter and save
@@ -76,27 +84,46 @@ export const App: React.FC = () => {
     saveHistory(nextHistory);
   };
 
+  const handleSaveMeasurements = (newMeas: BodyMeasurement[]) => {
+    setMeasurements(newMeas);
+    saveBodyMeasurements(newMeas);
+    setToastMessage('Заміри оновлено.');
+    setTimeout(() => setToastMessage(null), 2500);
+  };
+
   const handleLoadSampleData = () => {
     const sample = generateSampleHistory();
     const nextHistory = [...sample, ...history];
     setHistory(nextHistory);
     saveHistory(nextHistory);
-    setToastMessage('Демо-дані завантажено. У вправах зʼявилась попередня вага.');
+
+    const sampleMeas = generateSampleMeasurements();
+    setMeasurements(sampleMeas);
+    saveBodyMeasurements(sampleMeas);
+
+    setToastMessage('Демо-дані завантажено (тренування та заміри тіла).');
     setTimeout(() => setToastMessage(null), 3000);
   };
 
   const handleClearAll = () => {
     setHistory([]);
     saveHistory([]);
-    setToastMessage('Історію очищено.');
+    setMeasurements([]);
+    saveBodyMeasurements([]);
+    setToastMessage('Історію та заміри очищено.');
     setTimeout(() => setToastMessage(null), 2500);
   };
 
   const scrollToHistory = () => {
-    const el = document.getElementById('workout-history-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+    if (activeTab !== 'workout') {
+      setActiveTab('workout');
     }
+    setTimeout(() => {
+      const el = document.getElementById('workout-history-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 100);
   };
 
   // Letters completed in the recent 5 workouts
@@ -118,47 +145,60 @@ export const App: React.FC = () => {
       <Navbar
         currentLetter={currentLetter}
         historyCount={history.length}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         onOpenBackup={() => setIsBackupOpen(true)}
         onScrollToHistory={scrollToHistory}
       />
 
       <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-8 flex-1">
-        {/* Cycle Navigation */}
-        <div className="rounded-3xl bg-slate-900/80 p-4 sm:p-5 border border-slate-800 shadow-md">
-          <CycleNav
-            workouts={WORKOUT_PROGRAM}
-            currentLetter={currentLetter}
-            onSelectLetter={handleSelectLetter}
-            recentLettersCompleted={recentLettersCompleted}
+        {activeTab === 'workout' ? (
+          <>
+            {/* Cycle Navigation */}
+            <div className="rounded-3xl bg-slate-900/80 p-4 sm:p-5 border border-slate-800 shadow-md">
+              <CycleNav
+                workouts={WORKOUT_PROGRAM}
+                currentLetter={currentLetter}
+                onSelectLetter={handleSelectLetter}
+                recentLettersCompleted={recentLettersCompleted}
+              />
+            </div>
+
+            {/* Active Workout Tracker */}
+            <WorkoutActiveView
+              key={currentWorkout.id}
+              workout={currentWorkout}
+              history={history}
+              getExerciseHistoryFor={getExerciseHistoryFor}
+              onFinishWorkout={handleFinishWorkout}
+              onTriggerRestTimer={(secs) => setTimerAutoStart(secs || 90)}
+            />
+
+            {/* Separator / Transition to History */}
+            <div className="flex items-center justify-center gap-3 py-2 text-slate-600">
+              <div className="h-px flex-1 bg-slate-800" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <ArrowDown className="h-4 w-4 text-emerald-400" />
+                <span>Історія виконаних тренувань</span>
+              </div>
+              <div className="h-px flex-1 bg-slate-800" />
+            </div>
+
+            {/* Completed Workouts History List (moves to bottom) */}
+            <WorkoutHistoryView
+              history={history}
+              onDeleteWorkout={handleDeleteWorkout}
+              onLoadSampleData={handleLoadSampleData}
+            />
+          </>
+        ) : (
+          /* Dashboard View: Exercise progress, body measurements, fat & muscle % */
+          <DashboardView
+            history={history}
+            measurements={measurements}
+            onSaveMeasurements={handleSaveMeasurements}
           />
-        </div>
-
-        {/* Active Workout Tracker */}
-        <WorkoutActiveView
-          key={currentWorkout.id}
-          workout={currentWorkout}
-          history={history}
-          getExerciseHistoryFor={getExerciseHistoryFor}
-          onFinishWorkout={handleFinishWorkout}
-          onTriggerRestTimer={(secs) => setTimerAutoStart(secs || 90)}
-        />
-
-        {/* Separator / Transition to History */}
-        <div className="flex items-center justify-center gap-3 py-2 text-slate-600">
-          <div className="h-px flex-1 bg-slate-800" />
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            <ArrowDown className="h-4 w-4 text-emerald-400" />
-            <span>Історія виконаних тренувань</span>
-          </div>
-          <div className="h-px flex-1 bg-slate-800" />
-        </div>
-
-        {/* Completed Workouts History List (moves to bottom) */}
-        <WorkoutHistoryView
-          history={history}
-          onDeleteWorkout={handleDeleteWorkout}
-          onLoadSampleData={handleLoadSampleData}
-        />
+        )}
       </main>
 
       {/* Rest Timer Floating Component */}
@@ -171,7 +211,10 @@ export const App: React.FC = () => {
       <BackupModal
         isOpen={isBackupOpen}
         onClose={() => setIsBackupOpen(false)}
-        onDataReload={() => setHistory(loadHistory())}
+        onDataReload={() => {
+          setHistory(loadHistory());
+          setMeasurements(loadBodyMeasurements());
+        }}
         onLoadSampleData={handleLoadSampleData}
         onClearAll={handleClearAll}
       />
@@ -181,10 +224,10 @@ export const App: React.FC = () => {
         <p>
           Gym Tracker A–E •{' '}
           <a
-            href="https://alexpinkqa.github.io"
+            href="https://alexpinkqa.github.io/gym-tracker/"
             className="text-slate-400 hover:text-emerald-400 underline underline-offset-2"
           >
-            alexpinkqa.github.io
+            alexpinkqa.github.io/gym-tracker
           </a>
         </p>
       </footer>

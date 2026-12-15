@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite index.dev.html",
-    "build": "vite build && cp dist/index.dev.html index.html && cp -r dist/assets .",
+    "build": "tsc --noEmit && node scripts/build-deploy.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
